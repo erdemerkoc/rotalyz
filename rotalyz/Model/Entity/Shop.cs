@@ -21,9 +21,15 @@ namespace Rotalyz.Entities
 
         // Dükkan sahibine erişim
         public User Owner { get; set; } = null!;
+        //mağazanın konumunu rota mesafesi hesaplamasında kullanabilirsin.
+        public double Latitude { get; set; }
 
+        public double Longitude { get; set; }
+        
         // Dükkanın siparişleri
-       // public ICollection<Order> Orders { get; set; }
-          //  = new List<Order>();
+        public ICollection<Order> Orders { get; set; }
+            = new List<Order>();
+        public ICollection<Product> Products { get; set; }
+            = new List<Product>();
     }
 }
