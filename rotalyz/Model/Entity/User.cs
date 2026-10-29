@@ -1,7 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
-
+using Rotalyz.Entities;
+using rotalyz.Model.Enum;
 namespace rotalyz.Model.Entity
 {
     public class User
@@ -20,9 +21,9 @@ namespace rotalyz.Model.Entity
 
         public string PasswordHash { get; set; } = string.Empty;
 
-        //public UserRole Role { get; set; }
+        public UserRole Role { get; set; }
 
-        /*
+        
         // Kullanıcının müşteri olarak verdiği siparişler
         public ICollection<Order> CustomerOrders { get; set; }
             = new List<Order>();
@@ -30,6 +31,6 @@ namespace rotalyz.Model.Entity
         // Kullanıcıya kurye olarak atanan siparişler
         public ICollection<Order> CourierOrders { get; set; }
             = new List<Order>();
-        */
+        
     }
 }
