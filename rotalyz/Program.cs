@@ -33,7 +33,8 @@ namespace rotalyz
             }
 
 
-            Application.Run(new HomePage());
+
+            Application.Run( new  FrmRegister(serviceProvider.GetRequiredService<AppDbContext>()));
 
         }
     }
