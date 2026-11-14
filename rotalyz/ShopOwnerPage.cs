@@ -25,7 +25,7 @@ namespace rotalyz
             _context = context;
             _userId = userId;
 
-            this.Load += ShopOwnerPage_Load;
+            this.Load += ShopOwnerPage_Load!;
         }
 
         // FORM AÇILDIĞINDA DÜKKANLARI YÜKLE
@@ -300,7 +300,7 @@ namespace rotalyz
             await _context.SaveChangesAsync();
         }
 
-        Product selectedProduct = null;
+        Product selectedProduct = null!;
         private void dgvProductList_CellContentClick(object sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex < 0)
@@ -309,6 +309,42 @@ namespace rotalyz
             if (dgvProductList.Rows[e.RowIndex].DataBoundItem is Product product)
             {
                 selectedProduct = product;
+            }
+        }
+
+        private async void btnProductDelete_Click(object sender, EventArgs e)
+        {
+            if (selectedProduct == null)
+            {
+                MessageBox.Show("Lütfen silinecek ürünün ismine çift tıklayın.");
+                return;
+            }
+
+            DialogResult result = MessageBox.Show(
+                $"{selectedProduct.Name} ürününü silmek istediğinize emin misiniz?",
+                "Ürün Silme",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question
+            );
+
+            if (result != DialogResult.Yes)
+                return;
+
+            try
+            {
+                _context.Products.Remove(selectedProduct);
+
+                await _context.SaveChangesAsync();
+
+                MessageBox.Show("Ürün başarıyla silindi.");
+
+                selectedProduct = null!;
+
+                await LoadProductsAsync();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Ürün silinemedi:\n{ex.Message}");
             }
         }
     }

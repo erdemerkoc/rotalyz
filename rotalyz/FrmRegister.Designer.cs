@@ -46,6 +46,8 @@
             label7 = new Label();
             loginPswrdBox = new TextBox();
             loginEmailBox = new TextBox();
+            txtBoxCoordinate = new TextBox();
+            label8 = new Label();
             ((System.ComponentModel.ISupportInitialize)userBindingSource).BeginInit();
             SuspendLayout();
             // 
@@ -144,7 +146,7 @@
             // 
             // btnRegister
             // 
-            btnRegister.Location = new Point(127, 300);
+            btnRegister.Location = new Point(127, 348);
             btnRegister.Name = "btnRegister";
             btnRegister.Size = new Size(75, 23);
             btnRegister.TabIndex = 12;
@@ -212,11 +214,33 @@
             loginEmailBox.Size = new Size(216, 38);
             loginEmailBox.TabIndex = 15;
             // 
+            // txtBoxCoordinate
+            // 
+            txtBoxCoordinate.Font = new Font("Segoe UI", 15.75F, FontStyle.Regular, GraphicsUnit.Point, 162);
+            txtBoxCoordinate.Location = new Point(127, 304);
+            txtBoxCoordinate.Multiline = true;
+            txtBoxCoordinate.Name = "txtBoxCoordinate";
+            txtBoxCoordinate.PlaceholderText = "39.92, 32.83";
+            txtBoxCoordinate.Size = new Size(216, 38);
+            txtBoxCoordinate.TabIndex = 19;
+            // 
+            // label8
+            // 
+            label8.AutoSize = true;
+            label8.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 162);
+            label8.Location = new Point(52, 314);
+            label8.Name = "label8";
+            label8.Size = new Size(69, 21);
+            label8.TabIndex = 20;
+            label8.Text = "Kordinat";
+            // 
             // FrmRegister
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(800, 450);
+            Controls.Add(label8);
+            Controls.Add(txtBoxCoordinate);
             Controls.Add(label6);
             Controls.Add(label7);
             Controls.Add(loginPswrdBox);
@@ -259,5 +283,7 @@
         private Label label7;
         private TextBox loginPswrdBox;
         private TextBox loginEmailBox;
+        private TextBox txtBoxCoordinate;
+        private Label label8;
     }
 }

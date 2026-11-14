@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
 using System.Drawing;
+using System.Globalization;
 using System.Text;
 using System.Windows.Forms;
 using System.Xml.Linq;
@@ -30,6 +31,8 @@ namespace rotalyz
 
         private async void btnRegister_Click(object sender, EventArgs e)
         {
+            string coordinateText = txtBoxCoordinate.Text.Trim();
+
             if (string.IsNullOrWhiteSpace(nameBox.Text) ||
                 string.IsNullOrWhiteSpace(surnameBox.Text) ||
                 string.IsNullOrWhiteSpace(emailBox.Text) ||
@@ -52,12 +55,49 @@ namespace rotalyz
                     return;
                 }
 
+                string[] coordinates = coordinateText.Split(',');
+
+                if (coordinates.Length != 2 ||
+                    !double.TryParse(
+                        coordinates[0].Trim(),
+                        NumberStyles.Float,
+                        CultureInfo.InvariantCulture,
+                        out double latitude) ||
+                    !double.TryParse(
+                        coordinates[1].Trim(),
+                        NumberStyles.Float,
+                        CultureInfo.InvariantCulture,
+                        out double longitude))
+                {
+                    MessageBox.Show(
+                        "Koordinat formatı hatalı!\n\n" +
+                        "Doğru format: Enlem,Boylam\n" +
+                        "Örnek: 40.8380,31.1620",
+                        "Koordinat Hatası",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                    return;
+                }
+
+                if (latitude < -90 || latitude > 90 ||
+                    longitude < -180 || longitude > 180)
+                {
+                    MessageBox.Show(
+                        "Enlem -90 ile 90, boylam -180 ile 180 arasında olmalıdır.",
+                        "Koordinat Hatası",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                    return;
+                }
+
+
                 var user = new User
                 {
                     Name = nameBox.Text.Trim(),
                     Surname = surnameBox.Text.Trim(),
                     Email = email,
-
+                    Latitude = latitude,
+                    Longitude = longitude,
                     PasswordHash = Helpers.PasswordHelper.HashPassword(pswrdBox.Text),
 
                     Role = (UserRole)cmbRole.SelectedIndex + 1
@@ -112,7 +152,7 @@ namespace rotalyz
             switch (user.Role)
             {
                 case UserRole.Customer:
-                    //  targetForm = new CustomerPage();
+                      targetForm = new CustomerPage(_context, user);
                     break;
 
                 case UserRole.Courier:
