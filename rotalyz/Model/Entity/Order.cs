@@ -20,11 +20,6 @@ namespace Rotalyz.Entities
         public long? CourierId { get; set; }
         public User? Courier { get; set; }
 
-        // Sipariş bilgileri
-        public string Product { get; set; } = string.Empty;
-
-
-
         public DateTimeOffset? DeliveryDate { get; set; }
 
         // Siparişin ait olduğu dükkan
@@ -33,5 +28,15 @@ namespace Rotalyz.Entities
 
         // Sipariş durumu
         public OrderStatus Status { get; set; } = OrderStatus.Pending;
+        public double DeliveryLatitude { get; set; }
+        public double DeliveryLongitude { get; set; }
+
+        public decimal TotalPrice { get; set; }
+
+        public ICollection<OrderItem> OrderItems { get; set; }
+            = new List<OrderItem>();
+
+
+
     }
 }

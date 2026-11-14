@@ -18,6 +18,11 @@ namespace Rotalyz.Data
         public DbSet<Order> Orders => Set<Order>();
 
         public DbSet<Product> Products => Set<Product>();
+        public DateTimeOffset CreatedDate { get; set; }
+
+        public DateTimeOffset UpdatedDate { get; set; }
+
+       
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -64,6 +69,22 @@ namespace Rotalyz.Data
             modelBuilder.Entity<Product>()
                 .Property(p => p.Price)
                 .HasPrecision(18, 2);
+            //OrderItem tablosunun hem Order hem de Product tablolarıyla olan ilişkilerini tanımlar.
+            modelBuilder.Entity<OrderItem>()
+                .HasOne(oi => oi.Order)
+                .WithMany(o => o.OrderItems)
+                .HasForeignKey(oi => oi.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<OrderItem>()
+                .HasOne(oi => oi.Product)
+                .WithMany()
+                .HasForeignKey(oi => oi.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            
+
+
         }
 
         public override int SaveChanges()
@@ -72,8 +93,7 @@ namespace Rotalyz.Data
             return base.SaveChanges();
         }
 
-        public override Task<int> SaveChangesAsync(
-            CancellationToken cancellationToken = default)
+        public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
             SetDates();
             return base.SaveChangesAsync(cancellationToken);
@@ -100,6 +120,10 @@ namespace Rotalyz.Data
                 }
             }
         }
+
+        
+        public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+
 
     }
 }
