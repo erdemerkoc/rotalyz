@@ -22,8 +22,13 @@ namespace rotalyz.Model.Entity
         public string PasswordHash { get; set; } = string.Empty;
 
         public UserRole Role { get; set; }
-
         
+        //konum
+        public double? Latitude { get; set; }
+
+        public double? Longitude { get; set; }
+
+
         // Kullanıcının müşteri olarak verdiği siparişler
         public ICollection<Order> CustomerOrders { get; set; }
             = new List<Order>();
