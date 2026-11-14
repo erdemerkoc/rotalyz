@@ -150,14 +150,16 @@
             btnProductDelete.TabIndex = 8;
             btnProductDelete.Text = "Sil";
             btnProductDelete.UseVisualStyleBackColor = true;
+            btnProductDelete.Click += btnProductDelete_Click;
             // 
             // dgvProductList
             // 
             dgvProductList.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dgvProductList.Location = new Point(21, 22);
+            dgvProductList.Location = new Point(27, 22);
             dgvProductList.Name = "dgvProductList";
             dgvProductList.Size = new Size(787, 398);
             dgvProductList.TabIndex = 0;
+            dgvProductList.CellClick += dgvProductList_CellContentClick;
             dgvProductList.CellContentClick += dgvProductList_CellContentClick;
             // 
             // btnProductUpdate
@@ -168,7 +170,7 @@
             btnProductUpdate.TabIndex = 3;
             btnProductUpdate.Text = "Güncelle";
             btnProductUpdate.UseVisualStyleBackColor = true;
-            btnProductUpdate.Click += this.btnProductUpdate_Click;
+            btnProductUpdate.Click += btnProductUpdate_Click;
             // 
             // groupBox4
             // 
@@ -236,7 +238,7 @@
             // 
             // btnProductadd
             // 
-            btnProductadd.Location = new Point(0, 188);
+            btnProductadd.Location = new Point(6, 188);
             btnProductadd.Name = "btnProductadd";
             btnProductadd.Size = new Size(75, 23);
             btnProductadd.TabIndex = 0;
