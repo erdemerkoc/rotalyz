@@ -29,6 +29,7 @@
         private void InitializeComponent()
         {
             components = new System.ComponentModel.Container();
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(FrmRegister));
             nameBox = new TextBox();
             surnameBox = new TextBox();
             emailBox = new TextBox();
@@ -48,13 +49,17 @@
             loginEmailBox = new TextBox();
             txtBoxCoordinate = new TextBox();
             label8 = new Label();
+            pictureBox1 = new PictureBox();
+            label9 = new Label();
+            label10 = new Label();
             ((System.ComponentModel.ISupportInitialize)userBindingSource).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)pictureBox1).BeginInit();
             SuspendLayout();
             // 
             // nameBox
             // 
             nameBox.Font = new Font("Segoe UI", 15.75F, FontStyle.Regular, GraphicsUnit.Point, 162);
-            nameBox.Location = new Point(127, 80);
+            nameBox.Location = new Point(102, 106);
             nameBox.Multiline = true;
             nameBox.Name = "nameBox";
             nameBox.PlaceholderText = "İsim Giriniz";
@@ -64,7 +69,7 @@
             // surnameBox
             // 
             surnameBox.Font = new Font("Segoe UI", 15.75F, FontStyle.Regular, GraphicsUnit.Point, 162);
-            surnameBox.Location = new Point(127, 124);
+            surnameBox.Location = new Point(102, 150);
             surnameBox.Multiline = true;
             surnameBox.Name = "surnameBox";
             surnameBox.PlaceholderText = "Soyisim Giriniz";
@@ -74,7 +79,7 @@
             // emailBox
             // 
             emailBox.Font = new Font("Segoe UI", 15.75F, FontStyle.Regular, GraphicsUnit.Point, 162);
-            emailBox.Location = new Point(127, 168);
+            emailBox.Location = new Point(102, 194);
             emailBox.Multiline = true;
             emailBox.Name = "emailBox";
             emailBox.PlaceholderText = "E-posta Giriniz";
@@ -84,7 +89,7 @@
             // pswrdBox
             // 
             pswrdBox.Font = new Font("Segoe UI", 15.75F, FontStyle.Regular, GraphicsUnit.Point, 162);
-            pswrdBox.Location = new Point(127, 212);
+            pswrdBox.Location = new Point(102, 238);
             pswrdBox.Multiline = true;
             pswrdBox.Name = "pswrdBox";
             pswrdBox.PlaceholderText = "Şifre Giriniz";
@@ -95,7 +100,7 @@
             // 
             label2.AutoSize = true;
             label2.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 162);
-            label2.Location = new Point(42, 134);
+            label2.Location = new Point(17, 160);
             label2.Name = "label2";
             label2.Size = new Size(65, 21);
             label2.TabIndex = 6;
@@ -105,7 +110,7 @@
             // 
             label1.AutoSize = true;
             label1.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 162);
-            label1.Location = new Point(65, 90);
+            label1.Location = new Point(40, 116);
             label1.Name = "label1";
             label1.Size = new Size(39, 21);
             label1.TabIndex = 7;
@@ -115,7 +120,7 @@
             // 
             label3.AutoSize = true;
             label3.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 162);
-            label3.Location = new Point(51, 178);
+            label3.Location = new Point(26, 204);
             label3.Name = "label3";
             label3.Size = new Size(62, 21);
             label3.TabIndex = 8;
@@ -125,7 +130,7 @@
             // 
             label4.AutoSize = true;
             label4.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 162);
-            label4.Location = new Point(54, 222);
+            label4.Location = new Point(29, 248);
             label4.Name = "label4";
             label4.Size = new Size(53, 21);
             label4.TabIndex = 9;
@@ -135,7 +140,7 @@
             // 
             cmbRole.Font = new Font("Segoe UI", 15.75F, FontStyle.Regular, GraphicsUnit.Point, 162);
             cmbRole.FormattingEnabled = true;
-            cmbRole.Location = new Point(127, 256);
+            cmbRole.Location = new Point(102, 282);
             cmbRole.Name = "cmbRole";
             cmbRole.Size = new Size(216, 38);
             cmbRole.TabIndex = 10;
@@ -146,7 +151,7 @@
             // 
             // btnRegister
             // 
-            btnRegister.Location = new Point(127, 348);
+            btnRegister.Location = new Point(102, 374);
             btnRegister.Name = "btnRegister";
             btnRegister.Size = new Size(75, 23);
             btnRegister.TabIndex = 12;
@@ -158,7 +163,7 @@
             // 
             label5.AutoSize = true;
             label5.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 162);
-            label5.Location = new Point(71, 266);
+            label5.Location = new Point(46, 292);
             label5.Name = "label5";
             label5.Size = new Size(33, 21);
             label5.TabIndex = 13;
@@ -166,7 +171,7 @@
             // 
             // btnLogin
             // 
-            btnLogin.Location = new Point(544, 249);
+            btnLogin.Location = new Point(587, 194);
             btnLogin.Name = "btnLogin";
             btnLogin.Size = new Size(75, 23);
             btnLogin.TabIndex = 14;
@@ -178,7 +183,7 @@
             // 
             label6.AutoSize = true;
             label6.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 162);
-            label6.Location = new Point(412, 215);
+            label6.Location = new Point(514, 160);
             label6.Name = "label6";
             label6.Size = new Size(53, 21);
             label6.TabIndex = 18;
@@ -188,7 +193,7 @@
             // 
             label7.AutoSize = true;
             label7.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 162);
-            label7.Location = new Point(409, 171);
+            label7.Location = new Point(511, 116);
             label7.Name = "label7";
             label7.Size = new Size(62, 21);
             label7.TabIndex = 17;
@@ -197,7 +202,8 @@
             // loginPswrdBox
             // 
             loginPswrdBox.Font = new Font("Segoe UI", 15.75F, FontStyle.Regular, GraphicsUnit.Point, 162);
-            loginPswrdBox.Location = new Point(485, 205);
+            loginPswrdBox.ForeColor = SystemColors.WindowText;
+            loginPswrdBox.Location = new Point(587, 150);
             loginPswrdBox.Multiline = true;
             loginPswrdBox.Name = "loginPswrdBox";
             loginPswrdBox.PlaceholderText = "Şifre Giriniz";
@@ -207,7 +213,8 @@
             // loginEmailBox
             // 
             loginEmailBox.Font = new Font("Segoe UI", 15.75F, FontStyle.Regular, GraphicsUnit.Point, 162);
-            loginEmailBox.Location = new Point(485, 161);
+            loginEmailBox.ForeColor = SystemColors.WindowText;
+            loginEmailBox.Location = new Point(587, 106);
             loginEmailBox.Multiline = true;
             loginEmailBox.Name = "loginEmailBox";
             loginEmailBox.PlaceholderText = "E-posta Giriniz";
@@ -217,7 +224,7 @@
             // txtBoxCoordinate
             // 
             txtBoxCoordinate.Font = new Font("Segoe UI", 15.75F, FontStyle.Regular, GraphicsUnit.Point, 162);
-            txtBoxCoordinate.Location = new Point(127, 304);
+            txtBoxCoordinate.Location = new Point(102, 330);
             txtBoxCoordinate.Multiline = true;
             txtBoxCoordinate.Name = "txtBoxCoordinate";
             txtBoxCoordinate.PlaceholderText = "39.92, 32.83";
@@ -228,17 +235,53 @@
             // 
             label8.AutoSize = true;
             label8.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 162);
-            label8.Location = new Point(52, 314);
+            label8.Location = new Point(27, 340);
             label8.Name = "label8";
             label8.Size = new Size(69, 21);
             label8.TabIndex = 20;
             label8.Text = "Kordinat";
             // 
+            // pictureBox1
+            // 
+            pictureBox1.Image = Properties.Resources.RotalyzImage;
+            pictureBox1.Location = new Point(337, 12);
+            pictureBox1.Name = "pictureBox1";
+            pictureBox1.Size = new Size(156, 155);
+            pictureBox1.SizeMode = PictureBoxSizeMode.StretchImage;
+            pictureBox1.TabIndex = 21;
+            pictureBox1.TabStop = false;
+            // 
+            // label9
+            // 
+            label9.AutoSize = true;
+            label9.Font = new Font("Segoe UI", 20.25F, FontStyle.Bold, GraphicsUnit.Point, 162);
+            label9.ForeColor = Color.Orange;
+            label9.Location = new Point(127, 37);
+            label9.Name = "label9";
+            label9.Size = new Size(125, 37);
+            label9.TabIndex = 22;
+            label9.Text = "Kayıt OL";
+            // 
+            // label10
+            // 
+            label10.AutoSize = true;
+            label10.Font = new Font("Segoe UI", 20.25F, FontStyle.Bold, GraphicsUnit.Point, 162);
+            label10.ForeColor = Color.Orange;
+            label10.Location = new Point(621, 37);
+            label10.Name = "label10";
+            label10.Size = new Size(128, 37);
+            label10.TabIndex = 23;
+            label10.Text = "Giriş Yap";
+            // 
             // FrmRegister
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(800, 450);
+            BackColor = Color.White;
+            ClientSize = new Size(833, 453);
+            Controls.Add(label10);
+            Controls.Add(label9);
+            Controls.Add(pictureBox1);
             Controls.Add(label8);
             Controls.Add(txtBoxCoordinate);
             Controls.Add(label6);
@@ -257,9 +300,12 @@
             Controls.Add(emailBox);
             Controls.Add(surnameBox);
             Controls.Add(nameBox);
+            Icon = (Icon)resources.GetObject("$this.Icon");
             Name = "FrmRegister";
-            Text = "Kayıt OL";
+            StartPosition = FormStartPosition.CenterScreen;
+            Text = "Rotalyz | Giriş";
             ((System.ComponentModel.ISupportInitialize)userBindingSource).EndInit();
+            ((System.ComponentModel.ISupportInitialize)pictureBox1).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -285,5 +331,8 @@
         private TextBox loginEmailBox;
         private TextBox txtBoxCoordinate;
         private Label label8;
+        private PictureBox pictureBox1;
+        private Label label9;
+        private Label label10;
     }
 }

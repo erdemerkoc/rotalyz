@@ -3,8 +3,9 @@ using rotalyz.Model.Entity;
 using rotalyz.Model.Enum;
 using Rotalyz.Data;
 using Rotalyz.Entities;
-using System.Linq;
 using System.Globalization;
+using System.Linq;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 
 namespace rotalyz
 {
@@ -13,6 +14,7 @@ namespace rotalyz
         private readonly AppDbContext _context;
         private readonly User _user;
         private Product? selectedProduct;
+        //sepetteki ürünleri ve adetlerini tutmak için oluşturulmuş bir CartItem sınıfıdır.
         private class CartItem
         {
             public Product Product { get; set; } = null!;
@@ -26,7 +28,7 @@ namespace rotalyz
             InitializeComponent();
             _context = context;
             _user = user;
-            
+
             this.Load += CustomerCoordinate!;
             this.Load += CutomerPage_Load!;
             listViewOrder.View = View.Details;
@@ -68,6 +70,9 @@ namespace rotalyz
         private async void CutomerPage_Load(object sender, EventArgs e)
         {
             await LoadCustomerPageAsync();
+            await LoadShopSelectAsync();
+            await LoadProductsAsync(0);
+
         }
         private async Task LoadCustomerPageAsync()
         {
@@ -84,6 +89,22 @@ namespace rotalyz
                 return distance1.CompareTo(distance2);
             });
             dgvShop.DataSource = products;
+            var orders = await _context.Orders
+                .AsNoTracking()
+                .Where(o => o.CustomerId == _user.Id)
+                .Select(o => new
+                {
+                    o.Id,
+                    ShopName = o.Shop.Name,
+                    o.TotalPrice,
+                    o.Status,
+                    o.CreatedDate,
+                    o.DeliveryDate
+                })
+                .OrderByDescending(o => o.CreatedDate)
+                .ToListAsync();
+
+            dgvOrder.DataSource = orders;
         }
 
         private double CalculateDistance(double? userLatitude, double? userLongitude, double latitude, double longitude)
@@ -111,10 +132,7 @@ namespace rotalyz
             return EarthRadius * c;
         }
 
-        private void cmbShopSelect_SelectedIndexChanged(object sender, EventArgs e)
-        {
 
-        }
 
         private async void btnCreateOrder_Click(object sender, EventArgs e)
         {
@@ -186,6 +204,8 @@ namespace rotalyz
         }
         private async void btnCompleteTheOrder_Click(object sender, EventArgs e)
         {
+
+            await LoadProductsAsync(0);
             if (_cart.Count == 0)
             {
                 MessageBox.Show("Sepetiniz boş.");
@@ -320,6 +340,156 @@ namespace rotalyz
                 MessageBox.Show("Bu ürün stokta bulunmuyor.");
         }
 
+        private async Task LoadShopSelectAsync()
+        {
+            var shops = await _context.Shops
+                .Select(s => new
+                {
+                    s.Id,
+                    s.Name
+                })
+                .ToListAsync();
 
+            var shopList = shops
+                .Select(s => new
+                {
+                    s.Id,
+                    s.Name
+                })
+                .ToList();
+
+            shopList.Insert(0, new
+            {
+                Id = 0L,
+                Name = "Tümü"
+            });
+
+            cmbShopSelect.DataSource = shopList;
+            cmbShopSelect.DisplayMember = "Name";
+            cmbShopSelect.ValueMember = "Id";
+            cmbShopSelect.SelectedIndex = 0;
+        }
+        private async void cmbShopSelect_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (cmbShopSelect.SelectedValue == null)
+                return;
+
+            if (cmbShopSelect.SelectedValue is not long selectedShopId)
+                return;
+
+            await LoadProductsAsync(selectedShopId);
+        }
+        private async Task LoadProductsAsync(long shopId)
+        {
+            var query = _context.Products
+                .Include(p => p.Shop)
+                .AsQueryable();
+
+            if (shopId != 0)
+            {
+                query = query.Where(p => p.ShopId == shopId);
+            }
+
+            var products = await query.ToListAsync();
+
+            dgvShop.DataSource = products;
+        }
+        private long? selectedOrderId;
+        private bool _isLoadingOrders = false;
+        
+
+        private void dgvOrder_CellClick(object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex < 0) return;
+
+            selectedOrderId = Convert.ToInt64(
+                dgvOrder.Rows[e.RowIndex].Cells["Id"].Value);
+        }
+        private async void btnCancelledOrder_Click(object sender, EventArgs e)
+        {
+            if (_isLoadingOrders)
+                return;
+
+            btnCancelledOrder.Enabled = false;
+            
+
+            try
+            {
+                if (selectedOrderId == null)
+                {
+                    MessageBox.Show("Lütfen bir sipariş seçin.");
+                    return;
+                }
+
+                var order = await _context.Orders
+                    .FirstOrDefaultAsync(o =>
+                        o.Id == selectedOrderId &&
+                        o.CustomerId == _user.Id);
+
+                if (order == null)
+                {
+                    MessageBox.Show("Sipariş bulunamadı veya size ait değil.");
+                    return;
+                }
+
+                if (order.Status == OrderStatus.Delivered)
+                {
+                    MessageBox.Show("Teslim edilmiş sipariş iptal edilemez.");
+                    return;
+                }
+                //iptal edildiğinde stoku geri getir.
+                var orderItems = await _context.OrderItems
+                    .Where(oi => oi.OrderId == order.Id)
+                    .ToListAsync();
+
+                foreach (var item in orderItems)
+                {
+                    var product = await _context.Products
+                        .FirstOrDefaultAsync(p => p.Id == item.ProductId);
+
+                    if (product != null)
+                    {
+                        product.Stock += item.Quantity;
+                    }
+                }
+                if (order.Status == OrderStatus.Cancelled)
+                {
+                    MessageBox.Show("Bu sipariş zaten iptal edilmiş.");
+                    return;
+                }
+
+                var result = MessageBox.Show(
+                    "Bu siparişi iptal etmek istediğinize emin misiniz?",
+                    "Sipariş İptali",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+
+                if (result != DialogResult.Yes)
+                    return;
+
+                order.Status = OrderStatus.Cancelled;
+
+                await _context.SaveChangesAsync();
+
+                MessageBox.Show("Sipariş başarıyla iptal edildi.");
+
+                selectedOrderId = null;
+
+                
+                await LoadProductsAsync(0);
+                await LoadCustomerPageAsync();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Hata: " + ex.Message);
+            }
+            finally
+            {
+                btnCancelledOrder.Enabled = true;
+
+            }
+
+
+        }
     }
 }

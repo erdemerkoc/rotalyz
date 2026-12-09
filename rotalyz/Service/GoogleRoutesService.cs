@@ -82,6 +82,7 @@ public class GoogleRoutesService
         double metre = route.GetProperty("distanceMeters").GetDouble();
         string sure = route.GetProperty("duration").GetString()!;
 
+
         return (metre / 1000.0, sure);
     }
 }
