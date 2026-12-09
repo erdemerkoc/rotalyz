@@ -1,0 +1,1859 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rotalyz — Uygulama Kod Dokümantasyonu ve Mimari Rehberi</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bg-elevated: #111827;
+      --bg-card: #162033;
+      --bg-card-hover: #1c2940;
+      --bg-code: #090e1a;
+      --border: #24324a;
+      --border-strong: #334666;
+      --text: #e6edf7;
+      --text-muted: #94a3b8;
+      --text-subtle: #64748b;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.14);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.14);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      --radius: 14px;
+      --sidebar-w: 280px;
+      --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: "Cascadia Code", "Fira Code", Consolas, "Courier New", monospace;
+    }
+
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --bg-elevated: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --bg-code: #0f172a;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.1);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.1);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.1);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.1);
+      --violet: #7c3aed;
+      --violet-soft: rgba(124, 58, 237, 0.1);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      min-height: 100vh;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    /* Layout */
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-w);
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      background: var(--bg-elevated);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 40;
+      transition: transform 0.25s ease;
+    }
+
+    .brand {
+      padding: 22px 20px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 18px;
+      box-shadow: 0 6px 18px rgba(14, 165, 233, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .brand span {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .theme-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      transition: all 0.2s;
+    }
+    .theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .search-wrap {
+      padding: 14px 16px 10px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 9px 12px 9px 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .search-input:focus { border-color: var(--accent); }
+
+    .search-box {
+      position: relative;
+    }
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-subtle);
+      font-size: 13px;
+      pointer-events: none;
+    }
+
+    .nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 12px 24px;
+    }
+
+    .nav-group {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-subtle);
+      padding: 14px 10px 6px;
+    }
+
+    .nav a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: all 0.15s ease;
+      margin-bottom: 2px;
+    }
+
+    .nav a:hover {
+      background: var(--bg-card);
+      color: var(--text);
+    }
+
+    .nav a.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .nav-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.6;
+      flex-shrink: 0;
+    }
+
+    .sidebar-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Mobile Header */
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .menu-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Main Content */
+    .main {
+      margin-left: var(--sidebar-w);
+      width: calc(100% - var(--sidebar-w));
+      min-width: 0;
+      padding: 44px 48px 96px;
+    }
+
+    .main-inner {
+      width: 100%;
+      max-width: 1060px;
+      margin: 0 auto;
+    }
+
+    section {
+      margin-bottom: 64px;
+      scroll-margin-top: 32px;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.14), rgba(16, 185, 129, 0.1));
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 34px 36px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .badge-sky { background: var(--accent-soft); color: var(--accent); border-color: rgba(56, 189, 248, 0.25); }
+    .badge-emerald { background: var(--emerald-soft); color: var(--emerald); border-color: rgba(52, 211, 153, 0.25); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); border-color: rgba(251, 191, 36, 0.25); }
+    .badge-rose { background: var(--rose-soft); color: var(--rose); border-color: rgba(251, 113, 133, 0.25); }
+    .badge-violet { background: var(--violet-soft); color: var(--violet); border-color: rgba(167, 139, 250, 0.25); }
+
+    .hero h2 {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 10px;
+      line-height: 1.2;
+    }
+
+    .hero p {
+      color: var(--text-muted);
+      font-size: 15.5px;
+      max-width: 780px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 14px;
+      margin-top: 24px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 15px 16px;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Headings */
+    .section-header {
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-kicker {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .section-header h2 {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .section-header p {
+      color: var(--text-muted);
+      font-size: 14.5px;
+      margin-top: 4px;
+    }
+
+    /* Cards & Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: var(--border-strong); }
+
+    .card h3 {
+      font-size: 16.5px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card p, .card li {
+      font-size: 14.5px;
+      line-height: 1.72;
+      color: var(--text-muted);
+    }
+
+    .card ul {
+      padding-left: 18px;
+      margin-top: 8px;
+    }
+    .card li { margin-bottom: 5px; }
+
+    /* Inline code */
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.87em;
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    /* Code blocks */
+    .code-wrap {
+      background: var(--bg-code);
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      overflow: hidden;
+      margin: 14px 0;
+    }
+
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      background: #111827;
+      border-bottom: 1px solid #1e293b;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .copy-btn {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .copy-btn:hover { background: #334155; color: #fff; }
+
+    pre {
+      padding: 16px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 12.8px;
+      line-height: 1.6;
+      color: #e2e8f0;
+    }
+
+    pre code {
+      background: none;
+      color: inherit;
+      padding: 0;
+      font-size: inherit;
+    }
+
+    .kw { color: #38bdf8; font-weight: 600; }
+    .ty { color: #34d399; }
+    .str { color: #fbbf24; }
+    .cm { color: #64748b; font-style: italic; }
+    .num { color: #f472b6; }
+
+    /* Diagrams */
+    .diagram-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      overflow-x: auto;
+    }
+
+    .diagram-box svg {
+      width: 100%;
+      min-width: 720px;
+      height: auto;
+      display: block;
+    }
+
+    /* Interactive File Explorer */
+    .explorer {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .file-tree {
+      background: var(--bg-elevated);
+      border-right: 1px solid var(--border);
+      padding: 14px;
+      max-height: 540px;
+      overflow-y: auto;
+    }
+
+    .tree-folder {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-subtle);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin: 12px 6px 6px;
+    }
+    .tree-folder:first-child { margin-top: 2px; }
+
+    .tree-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 3px;
+      transition: all 0.15s;
+    }
+    .tree-item:hover { background: var(--bg-card-hover); color: var(--text); }
+    .tree-item.active {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.3);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .tree-lines {
+      font-size: 10.5px;
+      opacity: 0.7;
+      font-family: var(--font-sans);
+    }
+
+    .file-detail {
+      padding: 22px 24px;
+      max-height: 540px;
+      overflow-y: auto;
+    }
+
+    .file-detail-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .file-path {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .method-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 12px 0 14px;
+    }
+
+    .method-pill {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 4px 9px;
+      border-radius: 7px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { border-color: var(--accent); color: var(--text); }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #06131f;
+      border-color: var(--accent);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.2s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-top: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th, td {
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--bg-elevated);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--bg-card-hover); }
+
+    /* Interactive Tools (Haversine & Status Flow) */
+    .sim-box {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), rgba(167, 139, 250, 0.08));
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 20px;
+      margin-top: 18px;
+    }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .sim-result {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #06131f;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+
+    /* Order Lifecycle Stepper */
+    .flow-steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 14px 0;
+      align-items: center;
+    }
+
+    .flow-step {
+      flex: 1;
+      min-width: 140px;
+      padding: 12px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .flow-step:hover { border-color: var(--accent); }
+    .flow-step.active {
+      border-color: var(--emerald);
+      background: var(--emerald-soft);
+    }
+    .flow-step.cancelled.active {
+      border-color: var(--rose);
+      background: var(--rose-soft);
+    }
+
+    /* Timeline */
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .mig-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+    }
+    .mig-item strong {
+      display: block;
+      font-family: var(--font-mono);
+      color: var(--accent);
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+    .mig-item span { color: var(--text-muted); font-size: 11.5px; }
+
+    /* Callouts / Findings */
+    .finding {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 12px;
+    }
+    .finding.crit { border-left-color: var(--rose); }
+    .finding.warn { border-left-color: var(--amber); }
+    .finding.info { border-left-color: var(--emerald); }
+
+    .finding-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .finding h4 { font-size: 15px; font-weight: 700; }
+    .finding p { font-size: 13.8px; color: var(--text-muted); }
+
+    .hidden-by-search { display: none !important; }
+
+    /* Responsive */
+    @media (max-width: 980px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); box-shadow: var(--shadow); }
+      .mobile-bar { display: flex; }
+      .main { margin-left: 0; width: 100%; padding: 24px 18px 64px; }
+      .grid-2, .grid-3, .explorer { grid-template-columns: 1fr; }
+      .file-tree { border-right: none; border-bottom: 1px solid var(--border); max-height: 260px; }
+      .hero { padding: 24px 20px; }
+      .hero h2 { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="mobile-bar">
+    <button class="menu-btn" onclick="toggleSidebar()">☰ Menü</button>
+    <strong>Rotalyz Kod Rehberi</strong>
+    <button class="theme-btn" onclick="toggleTheme()" title="Tema Değiştir">🌓</button>
+  </div>
+
+  <div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-left">
+          <div class="brand-logo">R</div>
+          <div>
+            <h1>Rotalyz</h1>
+            <span>.NET 10 WinForms Rehberi</span>
+          </div>
+        </div>
+        <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="Açık / Koyu Tema">☀️</button>
+      </div>
+
+      <div class="search-wrap">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="globalSearch" class="search-input" placeholder="Bölüm veya kavram ara..." oninput="filterSections(this.value)" />
+        </div>
+      </div>
+
+      <nav class="nav" id="toc">
+        <div class="nav-group">Başlangıç</div>
+        <a href="#genel-bakis" class="active"><span class="nav-dot"></span>Genel Bakış</a>
+        <a href="#mimari"><span class="nav-dot"></span>Katmanlı Mimari</a>
+        <a href="#dosya-gezgini"><span class="nav-dot"></span>İnteraktif Dosya Gezgini</a>
+
+        <div class="nav-group">Veri ve Modeller</div>
+        <a href="#veritabani"><span class="nav-dot"></span>Veritabanı &amp; ER Şeması</a>
+        <a href="#entity-enum"><span class="nav-dot"></span>Entity &amp; Enum Sınıfları</a>
+        <a href="#migration-gecmisi"><span class="nav-dot"></span>Migration Geçmişi</a>
+
+        <div class="nav-group">Uygulama Akışı</div>
+        <a href="#ekranlar"><span class="nav-dot"></span>Ekranlar &amp; Roller</a>
+        <a href="#servisler"><span class="nav-dot"></span>Yardımcılar &amp; API Servisi</a>
+
+        <div class="nav-group">Değerlendirme</div>
+        <a href="#iyilestirmeler"><span class="nav-dot"></span>Kod Analizi &amp; Öneriler</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span>Target: net10.0-windows</span>
+        <span>EF Core 10.0.14</span>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <div class="main-inner">
+
+      <!-- HERO / GENEL BAKIS -->
+      <section id="genel-bakis" data-search="genel bakis rotalyz winforms net10 sql server musteri kurye dukkan sahibi">
+        <div class="hero">
+          <div class="hero-badges">
+            <span class="badge badge-sky">C# / .NET 10 WinForms</span>
+            <span class="badge badge-emerald">Entity Framework Core 10</span>
+            <span class="badge badge-violet">SQL Server (RotalyzDB)</span>
+            <span class="badge badge-amber">Haversine &amp; Google Maps</span>
+          </div>
+          <h2>Rotalyz Uygulaması — Teknik Kod Rehberi</h2>
+          <p>
+            <strong>Rotalyz</strong>; müşterilerin konumlarına en yakın dükkanlardan ürün sipariş verebildiği,
+            dükkan sahiplerinin mağaza ve stoklarını yönetebildiği, kuryelerin ise konumlarına en yakın
+            siparişleri kabul edip Google Maps üzerinden 3 noktalı rota (<em>Kurye → Dükkan → Müşteri</em>)
+            ile teslimat gerçekleştirdiği çok rollü bir masaüstü teslimat uygulamasıdır.
+          </p>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-value">4</div>
+              <div class="stat-label">WinForms Ekranı<br><small>Kayıt, Müşteri, Dükkan, Kurye</small></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value">5 + 2</div>
+              <div class="stat-label">Veri Modeli<br><small>5 Entity, 2 Enum + Extension</small></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value">13</div>
+              <div class="stat-label">EF Core Migration<br><small>Otomatik başlangıç göçü</small></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value">3 Rol</div>
+              <div class="stat-label">Rol Bazlı Yönlendirme<br><small>Customer, Courier, ShopOwner</small></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-top: 20px;">
+          <div class="card">
+            <h3>🛒 Müşteri (Customer)</h3>
+            <p>Kayıtlı koordinatına göre en yakın dükkanların ürünlerini görür, sepet oluşturur ve dükkan bazlı bölünmüş sipariş verir.</p>
+          </div>
+          <div class="card">
+            <h3>🏪 Dükkan Sahibi (ShopOwner)</h3>
+            <p>Enlem/boylam bilgisiyle yeni dükkanlar açar, dükkanlarına ürün, fiyat ve stok ekler, günceller veya siler.</p>
+          </div>
+          <div class="card">
+            <h3>🛵 Kurye (Courier)</h3>
+            <p>Anlık konumunu günceller, kendine en yakın bekleyen siparişleri sıralar, Google Maps rotası açar ve teslimatı tamamlar.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- MIMARI -->
+      <section id="mimari" data-search="mimari katmanlar program.cs dependency injection servicecollection dbcontext sql server google maps">
+        <div class="section-header">
+          <div class="section-kicker">Sistem Tasarımı</div>
+          <h2>Katmanlı Mimari ve Çalışma Akışı</h2>
+          <p>Uygulama <code>Program.cs</code> içindeki Dependency Injection (DI) konteyneri ile başlatılır, bekleyen veritabanı migration'larını otomatik uygular ve <code>FrmRegister</code> formunu açar.</p>
+        </div>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 920 330" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+              </marker>
+              <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+              </marker>
+            </defs>
+
+            <!-- Layer 1: Program.cs -->
+            <rect x="20" y="115" width="160" height="96" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />
+            <text x="100" y="144" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="700">Program.cs</text>
+            <text x="100" y="166" text-anchor="middle" fill="#cbd5e1" font-size="11">ServiceCollection (DI)</text>
+            <text x="100" y="183" text-anchor="middle" fill="#cbd5e1" font-size="11">Database.Migrate()</text>
+            <text x="100" y="200" text-anchor="middle" fill="#94a3b8" font-size="10">Application.Run()</text>
+
+            <!-- Arrow to FrmRegister -->
+            <line x1="180" y1="163" x2="228" y2="163" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+
+            <!-- Layer 2: FrmRegister -->
+            <rect x="232" y="110" width="165" height="106" rx="12" fill="#0f172a" stroke="#a78bfa" stroke-width="2" />
+            <text x="314" y="138" text-anchor="middle" fill="#a78bfa" font-size="13" font-weight="700">FrmRegister</text>
+            <text x="314" y="160" text-anchor="middle" fill="#cbd5e1" font-size="11">Kayıt &amp; Giriş Ekranı</text>
+            <text x="314" y="178" text-anchor="middle" fill="#94a3b8" font-size="10.5">PasswordHelper (SHA-256)</text>
+            <text x="314" y="196" text-anchor="middle" fill="#94a3b8" font-size="10.5">UserRole Switch Yönlendirme</text>
+
+            <!-- Branches to 3 role pages -->
+            <path d="M 397 140 L 430 140 L 430 58 L 460 58" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+            <line x1="397" y1="163" x2="460" y2="163" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+            <path d="M 397 186 L 430 186 L 430 268 L 460 268" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+
+            <!-- CustomerPage -->
+            <rect x="464" y="18" width="190" height="82" rx="12" fill="#0f172a" stroke="#34d399" stroke-width="2" />
+            <text x="559" y="44" text-anchor="middle" fill="#34d399" font-size="13" font-weight="700">CustomerPage</text>
+            <text x="559" y="64" text-anchor="middle" fill="#cbd5e1" font-size="11">Haversine Ürün Sıralama</text>
+            <text x="559" y="82" text-anchor="middle" fill="#94a3b8" font-size="10.5">Sepet + Transaction Sipariş</text>
+
+            <!-- ShopOwnerPage -->
+            <rect x="464" y="122" width="190" height="82" rx="12" fill="#0f172a" stroke="#fbbf24" stroke-width="2" />
+            <text x="559" y="148" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="700">ShopOwnerPage</text>
+            <text x="559" y="168" text-anchor="middle" fill="#cbd5e1" font-size="11">Dükkan Oluştur &amp; Seç</text>
+            <text x="559" y="186" text-anchor="middle" fill="#94a3b8" font-size="10.5">Ürün Ekle / Güncelle / Sil</text>
+
+            <!-- CourierPage -->
+            <rect x="464" y="226" width="190" height="84" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />
+            <text x="559" y="252" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="700">CourierPage</text>
+            <text x="559" y="272" text-anchor="middle" fill="#cbd5e1" font-size="11">Yakın Siparişler &amp; Teslimat</text>
+            <text x="559" y="290" text-anchor="middle" fill="#94a3b8" font-size="10.5">Google Maps 3-Noktalı Rota</text>
+
+            <!-- Arrows to Data & External -->
+            <path d="M 654 58 L 690 58 L 690 115 L 716 115" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrow-green)" />
+            <line x1="654" y1="163" x2="716" y2="145" stroke="#34d399" stroke-width="2" marker-end="url(#arrow-green)" />
+            <path d="M 654 252 L 690 252 L 690 170 L 716 170" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrow-green)" />
+            <line x1="654" y1="282" x2="716" y2="282" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arrow)" />
+
+            <!-- AppDbContext + SQL Server -->
+            <rect x="720" y="65" width="180" height="135" rx="12" fill="#0f172a" stroke="#10b981" stroke-width="2" />
+            <text x="810" y="94" text-anchor="middle" fill="#34d399" font-size="13" font-weight="700">AppDbContext</text>
+            <text x="810" y="114" text-anchor="middle" fill="#cbd5e1" font-size="11">EF Core 10 + SetDates()</text>
+            <rect x="738" y="130" width="144" height="52" rx="8" fill="#162033" stroke="#334666" />
+            <text x="810" y="153" text-anchor="middle" fill="#e6edf7" font-size="12" font-weight="700">SQL Server</text>
+            <text x="810" y="170" text-anchor="middle" fill="#94a3b8" font-size="10.5">localhost / RotalyzDB</text>
+
+            <!-- External Google -->
+            <rect x="720" y="232" width="180" height="80" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="5,4" />
+            <text x="810" y="258" text-anchor="middle" fill="#38bdf8" font-size="12.5" font-weight="700">Google Maps / Routes</text>
+            <text x="810" y="278" text-anchor="middle" fill="#cbd5e1" font-size="10.5">Tarayıcı Rota URL'i +</text>
+            <text x="810" y="295" text-anchor="middle" fill="#94a3b8" font-size="10.5">GoogleRoutesService (v2)</text>
+          </svg>
+        </div>
+
+        <div class="code-wrap" style="margin-top: 18px;">
+          <div class="code-head">
+            <span>rotalyz/Program.cs — Başlangıç, DI ve Otomatik Migration</span>
+            <button class="copy-btn" onclick="copyCode(this)">Kopyala</button>
+          </div>
+<pre><code><span class="kw">var</span> services = <span class="kw">new</span> <span class="ty">ServiceCollection</span>();
+
+services.AddDbContext&lt;<span class="ty">AppDbContext</span>&gt;(options =&gt;
+    options.UseSqlServer(Data.<span class="ty">DbConnection</span>.connectionString));
+
+<span class="kw">using var</span> serviceProvider = services.BuildServiceProvider();
+
+<span class="cm">// Uygulama her açıldığında bekleyen EF Core migration'larını otomatik uygular</span>
+<span class="kw">using</span> (<span class="kw">var</span> scope = serviceProvider.CreateScope())
+{
+    <span class="kw">var</span> db = scope.ServiceProvider.GetRequiredService&lt;<span class="ty">AppDbContext</span>&gt;();
+    db.Database.Migrate();
+}
+
+<span class="ty">Application</span>.Run(<span class="kw">new</span> <span class="ty">FrmRegister</span>(serviceProvider.GetRequiredService&lt;<span class="ty">AppDbContext</span>&gt;()));</code></pre>
+        </div>
+      </section>
+
+      <!-- INTERAKTIF DOSYA GEZGINI -->
+      <section id="dosya-gezgini" data-search="dosya gezgini kodlar program cs appdbcontext user shop product order orderitem frmregister customerpage shopownerpage courierpage passwordhelper googleroutesservice">
+        <div class="section-header">
+          <div class="section-kicker">Kod Gezgini</div>
+          <h2>İnteraktif Dosya ve Sınıf Gezgini</h2>
+          <p>Sol listeden herhangi bir kaynak dosyaya tıklayarak sorumluluğunu, ana metotlarını ve kritik kod yapısını inceleyin.</p>
+        </div>
+
+        <div class="explorer">
+          <div class="file-tree" id="fileTree"></div>
+          <div class="file-detail" id="fileDetail"></div>
+        </div>
+      </section>
+
+      <!-- VERITABANI & ER SEMASI -->
+      <section id="veritabani" data-search="veritabani er diyagrami appdbcontext dbconnection sql server onmodelcreating setdates foreign key cascade restrict">
+        <div class="section-header">
+          <div class="section-kicker">Veri Katmanı</div>
+          <h2>Veritabanı Mimarisi ve ER Diyagramı</h2>
+          <p><code>AppDbContext.cs</code> dosyasında 5 ana tablo, Fluent API ilişki kuralları, silme davranışları (<code>Restrict</code> / <code>Cascade</code>) ve otomatik tarih yönetimi (<code>SetDates()</code>) tanımlanır.</p>
+        </div>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 940 390" xmlns="http://www.w3.org/2000/svg">
+            <!-- Users -->
+            <rect x="20" y="30" width="210" height="210" rx="10" fill="#0f172a" stroke="#a78bfa" stroke-width="2" />
+            <rect x="20" y="30" width="210" height="34" rx="10" fill="#2e1065" />
+            <text x="125" y="52" text-anchor="middle" fill="#ddd6fe" font-size="13" font-weight="700">Users</text>
+            <text x="34" y="84" fill="#fbbf24" font-size="11.5" font-family="monospace">PK  Id (long)</text>
+            <text x="34" y="104" fill="#e2e8f0" font-size="11.5" font-family="monospace">    Name, Surname</text>
+            <text x="34" y="124" fill="#38bdf8" font-size="11.5" font-family="monospace">UQ  Email (Unique Index)</text>
+            <text x="34" y="144" fill="#e2e8f0" font-size="11.5" font-family="monospace">    PasswordHash (SHA256)</text>
+            <text x="34" y="164" fill="#34d399" font-size="11.5" font-family="monospace">    Role (UserRole enum)</text>
+            <text x="34" y="184" fill="#94a3b8" font-size="11.5" font-family="monospace">    Latitude?, Longitude?</text>
+            <text x="34" y="204" fill="#64748b" font-size="11" font-family="monospace">    CreatedDate, UpdatedDate</text>
+
+            <!-- Shops -->
+            <rect x="330" y="20" width="215" height="155" rx="10" fill="#0f172a" stroke="#fbbf24" stroke-width="2" />
+            <rect x="330" y="20" width="215" height="34" rx="10" fill="#451a03" />
+            <text x="437" y="42" text-anchor="middle" fill="#fde68a" font-size="13" font-weight="700">Shops</text>
+            <text x="344" y="74" fill="#fbbf24" font-size="11.5" font-family="monospace">PK  Id (long)</text>
+            <text x="344" y="94" fill="#e2e8f0" font-size="11.5" font-family="monospace">    Name (string)</text>
+            <text x="344" y="114" fill="#a78bfa" font-size="11.5" font-family="monospace">FK  OwnerId -&gt; Users.Id</text>
+            <text x="344" y="134" fill="#94a3b8" font-size="11.5" font-family="monospace">    Latitude, Longitude</text>
+            <text x="344" y="154" fill="#64748b" font-size="11" font-family="monospace">    CreatedDate, UpdatedDate</text>
+
+            <!-- Products -->
+            <rect x="690" y="20" width="225" height="165" rx="10" fill="#0f172a" stroke="#34d399" stroke-width="2" />
+            <rect x="690" y="20" width="225" height="34" rx="10" fill="#064e3b" />
+            <text x="802" y="42" text-anchor="middle" fill="#a7f3d0" font-size="13" font-weight="700">Products</text>
+            <text x="704" y="74" fill="#fbbf24" font-size="11.5" font-family="monospace">PK  Id (long)</text>
+            <text x="704" y="94" fill="#e2e8f0" font-size="11.5" font-family="monospace">    Name (string)</text>
+            <text x="704" y="114" fill="#e2e8f0" font-size="11.5" font-family="monospace">    Price decimal(18,2)</text>
+            <text x="704" y="134" fill="#e2e8f0" font-size="11.5" font-family="monospace">    Stock (int)</text>
+            <text x="704" y="154" fill="#fbbf24" font-size="11.5" font-family="monospace">FK  ShopId -&gt; Shops.Id</text>
+            <text x="704" y="172" fill="#64748b" font-size="11" font-family="monospace">    CreatedDate, UpdatedDate</text>
+
+            <!-- Orders -->
+            <rect x="315" y="205" width="245" height="170" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />
+            <rect x="315" y="205" width="245" height="34" rx="10" fill="#0c4a6e" />
+            <text x="437" y="227" text-anchor="middle" fill="#bae6fd" font-size="13" font-weight="700">Orders</text>
+            <text x="329" y="258" fill="#fbbf24" font-size="11.5" font-family="monospace">PK  Id (long)</text>
+            <text x="329" y="276" fill="#a78bfa" font-size="11.5" font-family="monospace">FK  CustomerId -&gt; Users</text>
+            <text x="329" y="294" fill="#a78bfa" font-size="11.5" font-family="monospace">FK  CourierId? -&gt; Users</text>
+            <text x="329" y="312" fill="#fbbf24" font-size="11.5" font-family="monospace">FK  ShopId -&gt; Shops</text>
+            <text x="329" y="330" fill="#34d399" font-size="11.5" font-family="monospace">    Status (OrderStatus)</text>
+            <text x="329" y="348" fill="#e2e8f0" font-size="11.5" font-family="monospace">    TotalPrice, DeliveryDate?</text>
+            <text x="329" y="365" fill="#94a3b8" font-size="11" font-family="monospace">    DeliveryLat, DeliveryLon</text>
+
+            <!-- OrderItems -->
+            <rect x="690" y="215" width="225" height="155" rx="10" fill="#0f172a" stroke="#fb7185" stroke-width="2" />
+            <rect x="690" y="215" width="225" height="34" rx="10" fill="#4c0519" />
+            <text x="802" y="237" text-anchor="middle" fill="#fecdd3" font-size="13" font-weight="700">OrderItems</text>
+            <text x="704" y="268" fill="#fbbf24" font-size="11.5" font-family="monospace">PK  Id (long)</text>
+            <text x="704" y="288" fill="#38bdf8" font-size="11.5" font-family="monospace">FK  OrderId (Cascade)</text>
+            <text x="704" y="308" fill="#34d399" font-size="11.5" font-family="monospace">FK  ProductId (Restrict)</text>
+            <text x="704" y="328" fill="#e2e8f0" font-size="11.5" font-family="monospace">    Quantity (int)</text>
+            <text x="704" y="348" fill="#e2e8f0" font-size="11.5" font-family="monospace">    UnitPrice (decimal)</text>
+
+            <!-- Relationships lines -->
+            <!-- User -> Shop (1:N Restrict) -->
+            <line x1="230" y1="88" x2="330" y2="88" stroke="#fbbf24" stroke-width="1.8" />
+            <text x="280" y="81" text-anchor="middle" fill="#fbbf24" font-size="10">Owner (1:N)</text>
+
+            <!-- User -> Order (Customer & Courier) -->
+            <path d="M 230 165 L 272 165 L 272 282 L 315 282" fill="none" stroke="#a78bfa" stroke-width="1.8" />
+            <text x="272" y="230" text-anchor="middle" fill="#a78bfa" font-size="10">Customer / Courier</text>
+
+            <!-- Shop -> Product -->
+            <line x1="545" y1="92" x2="690" y2="92" stroke="#34d399" stroke-width="1.8" />
+            <text x="617" y="85" text-anchor="middle" fill="#34d399" font-size="10">1:N (Restrict)</text>
+
+            <!-- Shop -> Order -->
+            <line x1="437" y1="175" x2="437" y2="205" stroke="#fbbf24" stroke-width="1.8" />
+            <text x="478" y="194" fill="#fbbf24" font-size="10">1:N Restrict</text>
+
+            <!-- Order -> OrderItem -->
+            <line x1="560" y1="288" x2="690" y2="288" stroke="#fb7185" stroke-width="2" />
+            <text x="625" y="280" text-anchor="middle" fill="#fb7185" font-size="10" font-weight="700">1:N (Cascade)</text>
+
+            <!-- Product -> OrderItem -->
+            <line x1="802" y1="185" x2="802" y2="215" stroke="#34d399" stroke-width="1.8" />
+            <text x="850" y="204" fill="#34d399" font-size="10">1:N Restrict</text>
+          </svg>
+        </div>
+
+        <div class="grid-2" style="margin-top: 18px;">
+          <div class="card">
+            <h3>⏱️ Otomatik Zaman Damgası (<code>SetDates</code>)</h3>
+            <p>
+              <code>AppDbContext</code>, hem <code>SaveChanges()</code> hem de <code>SaveChangesAsync()</code>
+              metotlarını override eder. <code>ChangeTracker.Entries()</code> üzerinde gezinerek:
+            </p>
+            <ul>
+              <li><strong>EntityState.Added:</strong> Hem <code>CreatedDate</code> hem <code>UpdatedDate</code> alanına <code>DateTimeOffset.UtcNow</code> yazar.</li>
+              <li><strong>EntityState.Modified:</strong> Sadece <code>UpdatedDate</code> alanını günceller.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>🔌 Bağlantı ve Design-Time Fabrikası</h3>
+            <p>
+              <code>DbConnection.cs</code>, yerel SQL Server üzerindeki <code>RotalyzDB</code> veritabanına
+              Windows Authentication (<code>Integrated Security=True</code>) ile bağlanır.
+            </p>
+            <ul>
+              <li><code>AppDbContextFactory</code> (<code>IDesignTimeDbContextFactory</code>) sayesinde Visual Studio Package Manager Console veya <code>dotnet ef</code> komutları çalışma zamanına ihtiyaç duymadan migration üretebilir.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ENTITY & ENUM -->
+      <section id="entity-enum" data-search="entity enum user shop product order orderitem userrole orderstatus tofriendlystring">
+        <div class="section-header">
+          <div class="section-kicker">Alan Modelleri</div>
+          <h2>Entity ve Enum Yapıları</h2>
+          <p>Uygulamadaki tüm veritabanı tabloları ve Türkçe metin dönüşümü sağlayan extension metotları.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Model / Enum</th>
+                <th>Namespace &amp; Dosya</th>
+                <th>Temel Alanlar</th>
+                <th>İş Mantığındaki Rolü</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>User</strong></td>
+                <td><code>rotalyz.Model.Entity</code><br><code>Model/Entity/User.cs</code></td>
+                <td><code>Id</code>, <code>Name</code>, <code>Surname</code>, <code>Email</code>, <code>PasswordHash</code>, <code>Role</code>, <code>Latitude?</code>, <code>Longitude?</code></td>
+                <td>Hem müşteri, hem kurye, hem de dükkan sahibi tek tabloda <code>UserRole</code> ile ayrılır. İki farklı sipariş koleksiyonu (<code>CustomerOrders</code>, <code>CourierOrders</code>) vardır.</td>
+              </tr>
+              <tr>
+                <td><strong>Shop</strong></td>
+                <td><code>Rotalyz.Entities</code><br><code>Model/Entity/Shop.cs</code></td>
+                <td><code>Id</code>, <code>Name</code>, <code>OwnerId</code>, <code>Latitude</code>, <code>Longitude</code></td>
+                <td>Bir dükkan sahibine ait mağazadır. Konumu müşteri mesafe sıralaması ve kurye rotasında durak noktası olarak kullanılır.</td>
+              </tr>
+              <tr>
+                <td><strong>Product</strong></td>
+                <td><em>Global namespace</em><br><code>Model/Entity/Product.cs</code></td>
+                <td><code>Id</code>, <code>Name</code>, <code>Price (18,2)</code>, <code>Stock</code>, <code>ShopId</code></td>
+                <td>Dükkanın sattığı ürünlerdir. Sipariş verildiğinde stok düşer, müşteri iptal ederse stok iade edilir.</td>
+              </tr>
+              <tr>
+                <td><strong>Order</strong></td>
+                <td><code>Rotalyz.Entities</code><br><code>Model/Entity/Order.cs</code></td>
+                <td><code>Id</code>, <code>CustomerId</code>, <code>CourierId?</code>, <code>ShopId</code>, <code>Status</code>, <code>DeliveryLatitude/Longitude</code>, <code>TotalPrice</code>, <code>DeliveryDate?</code></td>
+                <td>Her dükkan için ayrı oluşturulur. Varsayılan durumu <code>Pending</code>'dir. Kurye atanana kadar <code>CourierId</code> <code>null</code> kalır.</td>
+              </tr>
+              <tr>
+                <td><strong>OrderItem</strong></td>
+                <td><code>rotalyz.Model.Entity</code><br><code>Model/Entity/OrderItem.cs</code></td>
+                <td><code>Id</code>, <code>OrderId</code>, <code>ProductId</code>, <code>Quantity</code>, <code>UnitPrice</code></td>
+                <td>Sipariş içindeki her bir ürün satırını ve <em>sipariş anındaki birim fiyatı</em> (sonradan fiyat değişiminden etkilenmemek için) saklar.</td>
+              </tr>
+              <tr>
+                <td><strong>UserRole</strong></td>
+                <td><code>rotalyz.Model.Enum</code><br><code>Model/Enum/UserRole.cs</code></td>
+                <td><code>Customer = 1</code>, <code>Courier = 2</code>, <code>ShopOwner = 3</code></td>
+                <td><code>ToFriendlyString()</code> ile UI'da <em>"Müşteri", "Kurye", "Dükkan Sahibi"</em> olarak gösterilir.</td>
+              </tr>
+              <tr>
+                <td><strong>OrderStatus</strong></td>
+                <td><code>rotalyz.Model.Enum</code><br><code>Model/Enum/OrderStatus.cs</code></td>
+                <td><code>Pending = 1</code>, <code>Assigned = 2</code>, <code>Delivered = 3</code>, <code>Cancelled = 4</code></td>
+                <td><code>ToFriendlyString()</code> ile Türkçe durum etiketlerine çevrilir.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- MIGRATION GECMISI -->
+      <section id="migration-gecmisi" data-search="migrations ef core veritabani evrimi initialcreate addshop addproducts addorderitems">
+        <div class="section-header">
+          <div class="section-kicker">Şema Evrimi</div>
+          <h2>Entity Framework Core Migration Geçmişi (13 Adım)</h2>
+          <p>Veritabanının ilk kurulumdan son haline kadar geçirdiği yapısal değişikliklerin kronolojik özeti.</p>
+        </div>
+        <div class="timeline">
+          <div class="mig-item"><strong>1. InitialCreate</strong><span>Temel Users ve Orders tabloları oluşturuldu.</span></div>
+          <div class="mig-item"><strong>2. AddShop</strong><span>Shops tablosu şemaya eklendi.</span></div>
+          <div class="mig-item"><strong>3. AddTestColumnToUser</strong><span>Kullanıcı tablosuna deneme amaçlı test kolonu eklendi.</span></div>
+          <div class="mig-item"><strong>4. DeleteTestFromUser</strong><span>Deneme kolonu temizlendi.</span></div>
+          <div class="mig-item"><strong>5. FixOrderRelationships</strong><span>Sipariş yabancı anahtar (FK) ilişkileri düzeltildi.</span></div>
+          <div class="mig-item"><strong>6. AddEntityRelationships</strong><span>Restrict silme kuralları ve navigasyonlar tamamlandı.</span></div>
+          <div class="mig-item"><strong>7. AddUserRoleAndOrderStatus</strong><span>UserRole ve OrderStatus enum kolonları eklendi.</span></div>
+          <div class="mig-item"><strong>8. AddProducts</strong><span>Products tablosu ve Price(18,2) hassasiyeti eklendi.</span></div>
+          <div class="mig-item"><strong>9. AddShopCoordinates</strong><span>Dükkanlara Latitude &amp; Longitude eklendi.</span></div>
+          <div class="mig-item"><strong>10. AddUserCoordinates</strong><span>Kullanıcılara nullable konum alanları eklendi.</span></div>
+          <div class="mig-item"><strong>11. AddOrderItems</strong><span>Çoklu ürün siparişi için OrderItems tablosu eklendi.</span></div>
+          <div class="mig-item"><strong>12. AddOrderItemDates</strong><span>OrderItem için CreatedDate / UpdatedDate eklendi.</span></div>
+          <div class="mig-item"><strong>13. UpdateOrderItemDates</strong><span>OrderItem tarih alanları güncellendi.</span></div>
+        </div>
+      </section>
+
+      <!-- EKRANLAR & ROLLER -->
+      <section id="ekranlar" data-search="ekranlar frmregister customerpage shopownerpage courierpage sepet transaction haversine google maps rota iptal">
+        <div class="section-header">
+          <div class="section-kicker">Kullanıcı Arayüzü (WinForms)</div>
+          <h2>Ekranlar, İş Kuralları ve İnteraktif Simülatörler</h2>
+          <p>Uygulamadaki 4 ana formun nasıl çalıştığını sekmeler arasında gezerek detaylıca inceleyin.</p>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn active" onclick="openTab(event, 'tab-register')">🔐 Giriş &amp; Kayıt (FrmRegister)</button>
+          <button class="tab-btn" onclick="openTab(event, 'tab-customer')">🛒 Müşteri (CustomerPage)</button>
+          <button class="tab-btn" onclick="openTab(event, 'tab-shop')">🏪 Dükkan Sahibi (ShopOwnerPage)</button>
+          <button class="tab-btn" onclick="openTab(event, 'tab-courier')">🛵 Kurye (CourierPage)</button>
+        </div>
+
+        <!-- TAB 1: REGISTER -->
+        <div id="tab-register" class="tab-panel active">
+          <div class="grid-2">
+            <div class="card">
+              <h3>📝 Kayıt Olma Akışı (<code>btnRegister_Click</code>)</h3>
+              <ul>
+                <li>Boş alan doğrulaması yapar (<code>nameBox</code>, <code>surnameBox</code>, <code>emailBox</code>, <code>pswrdBox</code>, <code>cmbRole</code>).</li>
+                <li><code>_context.Users.AnyAsync(u =&gt; u.Email == email)</code> ile e-posta tekilliğini kontrol eder.</li>
+                <li>Koordinat metnini virgülle (<code>,</code>) böler ve <code>CultureInfo.InvariantCulture</code> ile <code>double</code>'a çevirir (Enlem: <code>-90..90</code>, Boylam: <code>-180..180</code>).</li>
+                <li>Parolayı <code>PasswordHelper.HashPassword()</code> ile SHA-256 hex özetine dönüştürür ve seçili rol indeksine <code>+1</code> ekleyerek <code>UserRole</code> atar.</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>🚪 Giriş ve Yönlendirme (<code>btnLogin_Click</code>)</h3>
+              <ul>
+                <li>E-posta ile kullanıcıyı veritabanından bulur, <code>VerifyPassword()</code> ile parola hash karşılaştırması yapar.</li>
+                <li><code>switch (user.Role)</code> bloğu ile ilgili rol ekranını açar:
+                  <ul>
+                    <li><code>Customer</code> → <code>new CustomerPage(_context, user)</code></li>
+                    <li><code>Courier</code> → <code>new CourierPage(_context, user)</code></li>
+                    <li><code>ShopOwner</code> → <code>new ShopOwnerPage(_context, user.Id)</code></li>
+                  </ul>
+                </li>
+                <li>Açılan form kapandığında (<code>FormClosed</code>) giriş ekranı tekrar görünür hale gelir (<code>this.Show()</code>).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: CUSTOMER -->
+        <div id="tab-customer" class="tab-panel">
+          <div class="grid-2">
+            <div class="card">
+              <h3>📍 Mesafeye Göre Sıralama &amp; Sepet</h3>
+              <ul>
+                <li><code>LoadCustomerPageAsync()</code> tüm ürünleri dükkan bilgisiyle (<code>Include(p =&gt; p.Shop)</code>) çeker ve <strong>Haversine formülü</strong> (<code>CalculateDistance</code>) kullanarak müşteriye en yakın dükkandan en uzağa sıralar.</li>
+                <li><code>cmbShopSelect</code> ile ürünler belirli bir dükkana göre filtrelenebilir ("Tümü" seçeneği <code>Id = 0L</code>).</li>
+                <li>Ürüne tıklandığında (<code>dgvShop_CellClick</code>) mevcut stok kadar adet seçeneği <code>cmbPiece</code> içine doldurulur.</li>
+                <li>Sepet bellek içi <code>List&lt;CartItem&gt;</code> listesinde tutulur ve <code>listViewOrder</code> üzerinde ara toplamlarla gösterilir.</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>💳 Transaction ile Sipariş ve İptal</h3>
+              <ul>
+                <li><code>btnCompleteTheOrder_Click</code> metodu <code>BeginTransactionAsync()</code> başlatır.</li>
+                <li>Sepetteki ürünleri <code>_cart.GroupBy(x =&gt; x.Product.ShopId)</code> ile <strong>dükkanlara göre gruplar</strong>; her dükkan için ayrı bir <code>Order</code> kaydı oluşturur!</li>
+                <li>Her kalem için veritabanındaki güncel stoku tekrar kontrol eder, stoku düşer, <code>OrderItem</code> ekler ve hata olursa <code>RollbackAsync()</code> yapar.</li>
+                <li><code>btnCancelledOrder_Click</code> teslim edilmemiş siparişi <code>Cancelled</code> yapar ve ürün stoklarını geri ekler.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Interactive Haversine Calculator -->
+          <div class="sim-box">
+            <h3 style="margin-bottom: 4px;">🧭 Canlı Haversine Mesafe Simülatörü (<code>CalculateDistance</code>)</h3>
+            <p style="font-size: 13.5px; color: var(--text-muted);">
+              Hem <code>CustomerPage.cs</code> hem de <code>CourierPage.cs</code> içinde kullanılan küresel mesafe formülünü (Dünya yarıçapı = 6.371.000 m) gerçek koordinatlarla deneyin:
+            </p>
+            <div class="sim-grid">
+              <div class="field">
+                <label>Müşteri / Kurye Enlem (lat1)</label>
+                <input id="lat1" type="number" step="0.0001" value="40.8380" oninput="calcHaversine()" />
+              </div>
+              <div class="field">
+                <label>Müşteri / Kurye Boylam (lon1)</label>
+                <input id="lon1" type="number" step="0.0001" value="31.1620" oninput="calcHaversine()" />
+              </div>
+              <div class="field">
+                <label>Dükkan / Teslimat Enlem (lat2)</label>
+                <input id="lat2" type="number" step="0.0001" value="40.8438" oninput="calcHaversine()" />
+              </div>
+              <div class="field">
+                <label>Dükkan / Teslimat Boylam (lon2)</label>
+                <input id="lon2" type="number" step="0.0001" value="31.1565" oninput="calcHaversine()" />
+              </div>
+            </div>
+            <div class="sim-result">
+              <div>
+                <span style="font-size: 12px; color: var(--text-muted); display: block;">Kuş Uçuşu Mesafe (Haversine Sonucu)</span>
+                <strong id="havOutput" style="font-size: 20px; color: var(--emerald);">—</strong>
+              </div>
+              <button class="btn-primary" onclick="presetIstanbul()">Örnek: Kadıköy → Beşiktaş</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: SHOP OWNER -->
+        <div id="tab-shop" class="tab-panel">
+          <div class="grid-2">
+            <div class="card">
+              <h3>🏪 Dükkan Yönetimi</h3>
+              <ul>
+                <li><code>LoadShopsAsync()</code>, yalnızca giriş yapan dükkan sahibine ait (<code>s.OwnerId == _userId</code>) dükkanları <code>cmbShopSelect</code> içine yükler.</li>
+                <li><code>_loadingShops</code> bayrağı, ComboBox veri kaynağı bağlanırken <code>SelectedIndexChanged</code> olayının gereksiz tetiklenmesini engeller.</li>
+                <li><code>btnShopCreate_Click</code> dükkan adını ve <code>Enlem,Boylam</code> koordinatını doğrulayıp yeni <code>Shop</code> kaydı ekler.</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>📦 Ürün CRUD İşlemleri</h3>
+              <ul>
+                <li><strong>Listeleme:</strong> <code>LoadProductsAsync()</code> seçili dükkanın ürünlerini <code>dgvProductList</code> tablosuna bağlar.</li>
+                <li><strong>Ekleme:</strong> <code>btnProductadd_Click</code> ürün adı, negatif olmayan <code>decimal</code> fiyat ve <code>int</code> stok kontrolü ile ürün kaydeder.</li>
+                <li><strong>Güncelleme:</strong> <code>dgvProductList</code> doğrudan EF Core tarafından izlenen <code>Product</code> nesnelerine bağlı olduğu için grid içi düzenleme sonrası <code>btnProductUpdate_Click</code> sadece <code>SaveChangesAsync()</code> çağırır.</li>
+                <li><strong>Silme:</strong> Seçilen ürün kullanıcı onayı (<code>MessageBoxButtons.YesNo</code>) alındıktan sonra silinir.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: COURIER -->
+        <div id="tab-courier" class="tab-panel">
+          <div class="grid-2">
+            <div class="card">
+              <h3>🛵 Sipariş Listeleri &amp; Konum Güncelleme</h3>
+              <ul>
+                <li>Üç ayrı liste yönetir: <strong>Bekleyenler</strong> (<code>dgvOrders</code>, kuryeye olan mesafeye göre sıralı), <strong>Atananlar</strong> (<code>dgvAssignedOrder</code>) ve <strong>Teslim Edilenler</strong> (<code>dgvDeliveredOrder</code>).</li>
+                <li><code>_isLoadingOrders</code> ve <code>_isAcceptingOrder</code> kilit bayrakları (flag) ile çift tıklama ve eşzamanlı DB sorgusu çakışmaları önlenmeye çalışılır.</li>
+                <li><code>btnSaveCoordinate_Click</code> kuryenin yeni konumunu hem veritabanında hem bellek içi <code>_user</code> nesnesinde güncelleyip listeyi yeniden sıralar.</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>🗺️ Google Maps 3-Noktalı Rota (<code>OpenGoogleMapsRouteAsync</code>)</h3>
+              <ul>
+                <li>Kurye bekleyen veya atanmış bir sipariş satırına tıkladığında otomatik çalışır.</li>
+                <li><code>https://www.google.com/maps/dir/{kurye}/{dukkan}/{musteri}</code> biçiminde URL üretir ve <code>Process.Start</code> (<code>UseShellExecute = true</code>) ile varsayılan tarayıcıda yol tarifini açar.</li>
+                <li>Ondalık ayırıcı hatası olmaması için koordinatlar <code>CultureInfo.InvariantCulture</code> ile biçimlendirilir.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Interactive Order Status Lifecycle -->
+          <div class="sim-box">
+            <h3 style="margin-bottom: 4px;">🔄 Sipariş Yaşam Döngüsü (<code>OrderStatus</code> Durum Makinesi)</h3>
+            <p style="font-size: 13.5px; color: var(--text-muted);">Herhangi bir duruma tıklayarak bu aşamada veritabanında hangi alanların değiştiğini görün:</p>
+            <div class="flow-steps">
+              <div class="flow-step active" onclick="selectStatus(this, 'pending')">
+                <strong>1. Pending</strong>
+                <div style="font-size: 12px; color: var(--text-muted);">Sipariş Bekliyor</div>
+              </div>
+              <div class="flow-step" onclick="selectStatus(this, 'assigned')">
+                <strong>2. Assigned</strong>
+                <div style="font-size: 12px; color: var(--text-muted);">Kuryeye Atandı</div>
+              </div>
+              <div class="flow-step" onclick="selectStatus(this, 'delivered')">
+                <strong>3. Delivered</strong>
+                <div style="font-size: 12px; color: var(--text-muted);">Teslim Edildi</div>
+              </div>
+              <div class="flow-step cancelled" onclick="selectStatus(this, 'cancelled')">
+                <strong>4. Cancelled</strong>
+                <div style="font-size: 12px; color: var(--text-muted);">İptal Edildi</div>
+              </div>
+            </div>
+            <div class="sim-result" id="statusDetail">
+              <div>
+                <strong>Pending (Sipariş Bekliyor):</strong> Müşteri siparişi onayladığında oluşur. <code>CourierId = null</code>, <code>DeliveryDate = null</code>. Tüm kuryelerin <code>dgvOrders</code> listesinde mesafeye göre sıralı görünür.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- YARDIMCILAR & API SERVISI -->
+      <section id="servisler" data-search="passwordhelper sha256 googleroutesservice api routes httpclient jsonserializer">
+        <div class="section-header">
+          <div class="section-kicker">Altyapı &amp; Dış Entegrasyonlar</div>
+          <h2>Yardımcı Sınıflar ve Google Routes API Servisi</h2>
+          <p>Parola güvenliği ve Google Routes API v2 entegrasyonunun kod düzeyindeki çalışma biçimi.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>🔑 <code>Helper/PasswordHelper.cs</code></h3>
+            <p>Statik yardımcı sınıftır. <code>System.Security.Cryptography.SHA256</code> kullanarak düz metin parolayı UTF-8 baytlarına çevirir, özetini alır ve büyük harfli hexadecimal metne dönüştürür.</p>
+            <div class="code-wrap">
+              <div class="code-head"><span>PasswordHelper.cs</span><button class="copy-btn" onclick="copyCode(this)">Kopyala</button></div>
+<pre><code><span class="kw">public static string</span> HashPassword(<span class="kw">string</span> password)
+{
+    <span class="kw">byte</span>[] bytes = <span class="ty">SHA256</span>.HashData(
+        <span class="ty">Encoding</span>.UTF8.GetBytes(password));
+    <span class="kw">return</span> <span class="ty">Convert</span>.ToHexString(bytes);
+}
+
+<span class="kw">public static bool</span> VerifyPassword(<span class="kw">string</span> password, <span class="kw">string</span> hashedPassword)
+    =&gt; HashPassword(password) == hashedPassword;</code></pre>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>🛰️ <code>Service/GoogleRoutesService.cs</code></h3>
+            <p>Google Routes API v2 (<code>directions/v2:computeRoutes</code>) uç noktasına <code>POST</code> isteği göndererek gerçek karayolu mesafesini (km) ve tahmini süreyi (<code>duration</code>) döndürür.</p>
+            <ul>
+              <li>Paylaşımlı <code>static readonly HttpClient</code> kullanımı soket tükenmesini (socket exhaustion) önler.</li>
+              <li><code>X-Goog-FieldMask: routes.distanceMeters,routes.duration</code> başlığı ile yalnızca gerekli iki alan istenerek yanıt boyutu ve maliyet düşürülür.</li>
+              <li><code>travelMode: "DRIVE"</code>, <code>languageCode: "tr-TR"</code>, <code>units: "METRIC"</code> ayarlıdır.</li>
+            </ul>
+            <div class="code-wrap">
+              <div class="code-head"><span>GoogleRoutesService.cs (API Key Maskeli)</span><button class="copy-btn" onclick="copyCode(this)">Kopyala</button></div>
+<pre><code><span class="cm">// DİKKAT: Gerçek anahtar koddan çıkarılıp UserSecrets'a taşınmalıdır</span>
+<span class="kw">private readonly string</span> apiKey = <span class="str">"&lt;GOOGLE_ROUTES_API_KEY&gt;"</span>;
+
+<span class="kw">public async</span> <span class="ty">Task</span>&lt;(<span class="kw">double</span> MesafeKm, <span class="kw">string</span> Sure)&gt; MesafeHesaplaAsync(
+    <span class="kw">double</span> baslangicEnlem, <span class="kw">double</span> baslangicBoylam,
+    <span class="kw">double</span> varisEnlem, <span class="kw">double</span> varisBoylam)</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- KOD ANALIZI & IYILESTIRME ONERILERI -->
+      <section id="iyilestirmeler" data-search="kod analizi hata bug guvenlik iyilestirme oneriler api key sha256 stok iptal dbcontext">
+        <div class="section-header">
+          <div class="section-kicker">Teknik İnceleme</div>
+          <h2>Kod Analizi, Tespit Edilen Hatalar ve İyileştirme Önerileri</h2>
+          <p>Kaynak kodun satır satır incelenmesi sonucunda tespit edilen güvenlik açıkları, mantıksal hatalar ve mimari iyileştirme fırsatları.</p>
+        </div>
+
+        <div class="finding crit">
+          <div class="finding-head">
+            <h4>1. Hardcoded Google API Anahtarı (Güvenlik Riski)</h4>
+            <span class="badge badge-rose">Kritik · Service/GoogleRoutesService.cs:11</span>
+          </div>
+          <p>
+            Google Routes API anahtarı doğrudan kaynak kodun içine düz metin olarak yazılmış. Projede zaten
+            <code>Microsoft.Extensions.Configuration.UserSecrets</code> paketi kurulu. Bu anahtarı derhal Google Cloud Console'dan
+            iptal edip yenilemeniz ve <code>UserSecrets</code> veya ortam değişkeni üzerinden okumanız önerilir.
+          </p>
+        </div>
+
+        <div class="finding crit">
+          <div class="finding-head">
+            <h4>2. Müşteri Sipariş İptalinde Stok İadesi Sıra Hatası (Bug)</h4>
+            <span class="badge badge-rose">Kritik · CustomerPage.cs:441-468</span>
+          </div>
+          <p>
+            <code>btnCancelledOrder_Click</code> metodunda ürün stokları geri eklendikten <strong>sonra</strong>
+            <code>order.Status == OrderStatus.Cancelled</code> kontrolü ve <em>"Emin misiniz?"</em> onay penceresi geliyor.
+            Kullanıcı "Hayır" dese veya sipariş zaten iptal edilmiş olsa bile EF Core ChangeTracker bellekte <code>product.Stock</code>
+            değerini artırmış oluyor ve bir sonraki <code>SaveChangesAsync()</code> çağrısında hatalı stok artışı veritabanına yazılabilir.
+            Çözüm: Önce durum kontrolü ve onay diyaloğu yapılmalı, stok iadesi yalnızca onaydan sonra çalışmalıdır.
+          </p>
+        </div>
+
+        <div class="finding warn">
+          <div class="finding-head">
+            <h4>3. Tuzsuz (Unsalted) SHA-256 Parola Hash'i</h4>
+            <span class="badge badge-amber">Orta · Helper/PasswordHelper.cs:8-19</span>
+          </div>
+          <p>
+            Düz SHA-256 hızlı bir özet algoritması olduğu için gökkuşağı tablolarına (rainbow table) ve kaba kuvvet saldırılarına karşı zayıftır.
+            Üretim ortamı için .NET'in yerleşik <code>PasswordHasher&lt;User&gt;</code> (PBKDF2), <code>BCrypt</code> veya <code>Argon2</code> tercih edilmelidir.
+          </p>
+        </div>
+
+        <div class="finding warn">
+          <div class="finding-head">
+            <h4>4. Kurye İptalinde Stok İadesi Eksikliği</h4>
+            <span class="badge badge-amber">Orta · CourierPage.cs:433-436</span>
+          </div>
+          <p>
+            Kurye bir siparişi iptal ettiğinde <code>order.Status = OrderStatus.Cancelled</code> ve <code>order.CourierId = null</code> yapılıyor,
+            ancak <code>CustomerPage</code>'deki gibi ürün stokları geri yüklenmiyor (veya siparişin başka kuryeye atanması amaçlanıyorsa durumun <code>Pending</code>'e çekilmesi gerekir).
+          </p>
+        </div>
+
+        <div class="finding warn">
+          <div class="finding-head">
+            <h4>5. Tek Paylaşımlı <code>AppDbContext</code> ve Eşzamanlı Async İşlemler</h4>
+            <span class="badge badge-amber">Orta · Program.cs:37</span>
+          </div>
+          <p>
+            Tüm formlar uygulama boyunca tek bir <code>AppDbContext</code> örneğini paylaşıyor. EF Core'un <code>DbContext</code> sınıfı thread-safe değildir;
+            WinForms'ta iki <code>async void</code> olay aynı anda çalışırsa (ör. <code>Load</code> sırasında tıklama) çakışma hatası oluşabilir.
+            <code>AddDbContextFactory&lt;AppDbContext&gt;()</code> ile işlem bazlı kısa ömürlü context açmak çok daha güvenlidir.
+          </p>
+        </div>
+
+        <div class="finding info">
+          <div class="finding-head">
+            <h4>6. Kod Tekrarları ve Kullanılmayan Servis / Alanlar</h4>
+            <span class="badge badge-emerald">İyileştirme · Genel</span>
+          </div>
+          <p>
+            • <code>CalculateDistance</code> (Haversine) metodu <code>CustomerPage.cs</code> ve <code>CourierPage.cs</code> içinde birebir kopyalanmış — ortak bir <code>GeoHelper</code> sınıfına alınabilir.<br>
+            • Koordinat doğrulama kodu 3 farklı formda tekrar ediyor — tek bir <code>CoordinateParser</code> yardımcı metodunda toplanabilir.<br>
+            • <code>GoogleRoutesService</code> hazırlanmış ancak henüz formlarda kullanılmıyor; kurye ekranında kuş uçuşu yerine gerçek sürüş süresi göstermek için bağlanabilir.<br>
+            • <code>AppDbContext.cs</code> içindeki <code>CreatedDate</code> / <code>UpdatedDate</code> property'leri (satır 21-23) sınıf üzerinde gereksiz duruyor ve <code>Product.cs</code> dosyasının namespace bildirimi eksik.
+          </p>
+        </div>
+      </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // ============== FILE EXPLORER DATA ==============
+    const filesData = [
+      {
+        folder: "Kök & Giriş",
+        name: "Program.cs",
+        path: "rotalyz/Program.cs",
+        lines: "41 satır",
+        role: "Uygulama giriş noktası. ServiceCollection ile AppDbContext kaydı yapar, başlangıçta otomatik Database.Migrate() çalıştırır ve FrmRegister formunu başlatır.",
+        methods: ["Main()"],
+        badges: ["DI Container", "Auto-Migrate"],
+        snippet: `services.AddDbContext<AppDbContext>(options =>\n    options.UseSqlServer(Data.DbConnection.connectionString));\n\nusing (var scope = serviceProvider.CreateScope()) {\n    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();\n}\nApplication.Run(new FrmRegister(serviceProvider.GetRequiredService<AppDbContext>()));`
+      },
+      {
+        folder: "Kök & Giriş",
+        name: "rotalyz.csproj",
+        path: "rotalyz/rotalyz.csproj",
+        lines: "44 satır",
+        role: ".NET 10 Windows Forms proje dosyası. EF Core 10.0.14 (SqlServer, Design, Tools), Microsoft.Data.SqlClient 7.1.1 ve UserSecrets 10.0.9 paketlerini tanımlar.",
+        methods: ["net10.0-windows", "UseWindowsForms=true", "Nullable=enable"],
+        badges: [".NET 10", "NuGet"],
+        snippet: `<TargetFramework>net10.0-windows</TargetFramework>\n<UseWindowsForms>true</UseWindowsForms>\n<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.14" />\n<PackageReference Include="Microsoft.Extensions.Configuration.UserSecrets" Version="10.0.9" />`
+      },
+      {
+        folder: "WinForms Ekranları",
+        name: "FrmRegister.cs",
+        path: "rotalyz/FrmRegister.cs",
+        lines: "189 satır",
+        role: "Kullanıcı kayıt ve giriş ekranı. E-posta benzersizliği, koordinat formatı/aralığı doğrulaması, SHA-256 parola hash'i ve UserRole'e göre hedef panele yönlendirme yapar.",
+        methods: ["FrmRegister()", "btnRegister_Click()", "btnLogin_Click()"],
+        badges: ["Auth", "Rol Yönlendirme"],
+        snippet: `switch (user.Role) {\n    case UserRole.Customer:  targetForm = new CustomerPage(_context, user); break;\n    case UserRole.Courier:   targetForm = new CourierPage(_context, user); break;\n    case UserRole.ShopOwner: targetForm = new ShopOwnerPage(_context, user.Id); break;\n}\ntargetForm.FormClosed += (s, args) => this.Show();\ntargetForm.Show(); this.Hide();`
+      },
+      {
+        folder: "WinForms Ekranları",
+        name: "CustomerPage.cs",
+        path: "rotalyz/CustomerPage.cs",
+        lines: "495 satır",
+        role: "Müşteri paneli. Ürünleri Haversine mesafesine göre sıralar, dükkana göre filtreler, bellek içi sepet yönetir, DB transaction ile dükkan bazlı bölünmüş sipariş oluşturur ve iptal/stok iadesi yapar.",
+        methods: ["LoadCustomerPageAsync()", "CalculateDistance()", "btnCreateOrder_Click()", "ListViewOrder()", "btnCompleteTheOrder_Click()", "LoadShopSelectAsync()", "LoadProductsAsync()", "btnCancelledOrder_Click()"],
+        badges: ["Haversine", "Transaction", "Sepet"],
+        snippet: `// Sepetteki ürünleri dükkanlarına göre gruplayıp her dükkan için ayrı sipariş açar\nvar shopGroups = _cart.GroupBy(x => x.Product.ShopId).ToList();\nawait using var transaction = await _context.Database.BeginTransactionAsync();\n// Her ürün için güncel stok kontrolü -> stok düşümü -> OrderItem ekleme -> CommitAsync()`
+      },
+      {
+        folder: "WinForms Ekranları",
+        name: "ShopOwnerPage.cs",
+        path: "rotalyz/ShopOwnerPage.cs",
+        lines: "350 satır",
+        role: "Dükkan sahibi yönetim paneli. Kullanıcının sahip olduğu dükkanları listeler, enlem/boylam ile yeni dükkan oluşturur ve seçili dükkanda ürün ekleme, güncelleme ve silme (CRUD) işlemlerini yürütür.",
+        methods: ["LoadShopsAsync()", "btnShopCreate_Click()", "cmbShopSelect_SelectedIndexChanged()", "LoadProductsAsync()", "btnProductadd_Click()", "btnProductUpdate_Click()", "btnProductDelete_Click()"],
+        badges: ["CRUD", "Stok Yönetimi"],
+        snippet: `var shop = new Shop {\n    Name = shopName,\n    OwnerId = _userId,\n    Latitude = latitude,\n    Longitude = longitude\n};\nawait _context.Shops.AddAsync(shop);\nawait _context.SaveChangesAsync();`
+      },
+      {
+        folder: "WinForms Ekranları",
+        name: "CourierPage.cs",
+        path: "rotalyz/CourierPage.cs",
+        lines: "475 satır",
+        role: "Kurye operasyon paneli. Bekleyen siparişleri kuryeye olan mesafeye göre sıralar, tıklanan sipariş için Google Maps'te 3 noktalı rota açar, konum günceller; sipariş kabul, teslim ve iptal işlemlerini yapar.",
+        methods: ["OpenGoogleMapsRouteAsync()", "LoadCourierAssignedOrdersAsync()", "LoadCourierPageAsync()", "CalculateDistance()", "btnSaveCoordinate_Click()", "btnAcceptOrder_Click()", "orderDelivered_Click()", "btnOrderCancelled_Click()", "LoadDeliveredOrdersAsync()"],
+        badges: ["Google Maps", "Teslimat Akışı"],
+        snippet: `string url = $"https://www.google.com/maps/dir/{courier}/{restaurant}/{customer}";\nProcess.Start(new ProcessStartInfo {\n    FileName = url,\n    UseShellExecute = true\n});`
+      },
+      {
+        folder: "Veri Katmanı (Data)",
+        name: "AppDbContext.cs",
+        path: "rotalyz/Data/AppDbContext.cs",
+        lines: "129 satır",
+        role: "EF Core DbContext sınıfı. 5 DbSet (Users, Shops, Orders, Products, OrderItems), Fluent API ilişkileri, Unique Email indeksi, decimal(18,2) fiyat hassasiyeti ve otomatik CreatedDate/UpdatedDate güncelleyici (SetDates) içerir.",
+        methods: ["OnModelCreating()", "SaveChanges()", "SaveChangesAsync()", "SetDates()"],
+        badges: ["EF Core", "Fluent API"],
+        snippet: `modelBuilder.Entity<User>().HasIndex(u => u.Email).IsUnique();\nmodelBuilder.Entity<Product>().Property(p => p.Price).HasPrecision(18, 2);\nmodelBuilder.Entity<OrderItem>()\n    .HasOne(oi => oi.Order).WithMany(o => o.OrderItems)\n    .HasForeignKey(oi => oi.OrderId).OnDelete(DeleteBehavior.Cascade);`
+      },
+      {
+        folder: "Veri Katmanı (Data)",
+        name: "DbConnection.cs",
+        path: "rotalyz/Data/DbConnection.cs",
+        lines: "21 satır",
+        role: "Yerel SQL Server (localhost / RotalyzDB) bağlantı dizesini ve SqlConnection nesnesi üreten statik yardımcı sınıfı barındırır.",
+        methods: ["connectionString", "GetConnection()"],
+        badges: ["SQL Server"],
+        snippet: `Data Source=localhost; Initial Catalog=RotalyzDB;\nIntegrated Security=True; Encrypt=True; TrustServerCertificate=True;`
+      },
+      {
+        folder: "Veri Katmanı (Data)",
+        name: "AppDbContextFactory.cs",
+        path: "rotalyz/Data/AppDbContextFactory.cs",
+        lines: "16 satır",
+        role: "EF Core tasarım zamanı (Add-Migration / Update-Database) araçlarının AppDbContext örneği oluşturabilmesi için IDesignTimeDbContextFactory uygular.",
+        methods: ["CreateDbContext(string[] args)"],
+        badges: ["Design-Time"],
+        snippet: `public sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbContext> {\n    public AppDbContext CreateDbContext(string[] args) {\n        var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();\n        optionsBuilder.UseSqlServer(DbConnection.connectionString);\n        return new AppDbContext(optionsBuilder.Options);\n    }\n}`
+      },
+      {
+        folder: "Modeller (Model)",
+        name: "User.cs / Shop.cs / Product.cs",
+        path: "rotalyz/Model/Entity/",
+        lines: "96 satır (toplam)",
+        role: "Aktörleri ve kataloğu temsil eden varlıklar. User hem müşteri hem kurye hem dükkan sahibi rolünü üstlenir; Shop koordinatlı mağazayı; Product fiyat/stok bilgisini tutar.",
+        methods: ["User", "Shop", "Product"],
+        badges: ["Entity"],
+        snippet: `User:    Id, Name, Surname, Email, PasswordHash, Role, Latitude?, Longitude?\nShop:    Id, Name, OwnerId, Latitude, Longitude, Orders, Products\nProduct: Id, Name, Price, Stock, ShopId, Shop`
+      },
+      {
+        folder: "Modeller (Model)",
+        name: "Order.cs / OrderItem.cs",
+        path: "rotalyz/Model/Entity/",
+        lines: "70 satır (toplam)",
+        role: "Sipariş başlığı (müşteri, opsiyonel kurye, dükkan, teslimat koordinatı, toplam tutar, durum) ve sipariş satırları (ürün, adet, sipariş anındaki birim fiyat).",
+        methods: ["Order", "OrderItem"],
+        badges: ["Entity", "Master-Detail"],
+        snippet: `Order:     Id, CustomerId, CourierId?, ShopId, Status, DeliveryLat/Lon, TotalPrice, DeliveryDate?\nOrderItem: Id, OrderId, ProductId, Quantity, UnitPrice`
+      },
+      {
+        folder: "Modeller (Model)",
+        name: "UserRole.cs / OrderStatus.cs",
+        path: "rotalyz/Model/Enum/",
+        lines: "56 satır (toplam)",
+        role: "Kullanıcı rollerini (Customer=1, Courier=2, ShopOwner=3) ve sipariş durumlarını (Pending=1..Cancelled=4) tanımlar; her ikisi de Türkçe etiket döndüren ToFriendlyString() extension metodu içerir.",
+        methods: ["UserRole.ToFriendlyString()", "OrderStatus.ToFriendlyString()"],
+        badges: ["Enum", "Extension"],
+        snippet: `OrderStatus.Pending   => "Sipariş Bekliyor",\nOrderStatus.Assigned  => "Atandı",\nOrderStatus.Delivered => "Teslim Edildi",\nOrderStatus.Cancelled => "İptal Edildi"`
+      },
+      {
+        folder: "Yardımcı & Servis",
+        name: "PasswordHelper.cs",
+        path: "rotalyz/Helper/PasswordHelper.cs",
+        lines: "21 satır",
+        role: "SHA-256 algoritmasıyla parolaları hexadecimal özet metnine çevirir ve giriş sırasında doğrulama yapar.",
+        methods: ["HashPassword(string)", "VerifyPassword(string, string)"],
+        badges: ["SHA-256"],
+        snippet: `byte[] bytes = SHA256.HashData(Encoding.UTF8.GetBytes(password));\nreturn Convert.ToHexString(bytes);`
+      },
+      {
+        folder: "Yardımcı & Servis",
+        name: "GoogleRoutesService.cs",
+        path: "rotalyz/Service/GoogleRoutesService.cs",
+        lines: "87 satır",
+        role: "Google Routes API v2 üzerinden iki koordinat arasında DRIVE modunda mesafe (km) ve süre hesaplayan asenkron HTTP istemcisi.",
+        methods: ["MesafeHesaplaAsync(lat1, lon1, lat2, lon2)"],
+        badges: ["HTTP POST", "Google Routes v2"],
+        snippet: `POST https://routes.googleapis.com/directions/v2:computeRoutes\nHeader: X-Goog-FieldMask: routes.distanceMeters,routes.duration\nReturn: (double MesafeKm, string Sure)`
+      }
+    ];
+
+    function renderFileTree() {
+      const container = document.getElementById("fileTree");
+      let html = "";
+      let currentFolder = "";
+      filesData.forEach((f, idx) => {
+        if (f.folder !== currentFolder) {
+          currentFolder = f.folder;
+          html += `<div class="tree-folder">${currentFolder}</div>`;
+        }
+        html += `<button class="tree-item ${idx === 0 ? "active" : ""}" onclick="selectFile(${idx}, this)">
+          <span>📄 ${f.name}</span>
+          <span class="tree-lines">${f.lines.split(" ")[0]}</span>
+        </button>`;
+      });
+      container.innerHTML = html;
+      selectFile(0);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function selectFile(idx, btn) {
+      if (btn) {
+        document.querySelectorAll(".tree-item").forEach(el => el.classList.remove("active"));
+        btn.classList.add("active");
+      }
+      const f = filesData[idx];
+      const badges = f.badges.map(b => `<span class="badge badge-sky">${b}</span>`).join("");
+      const methods = f.methods.map(m => `<span class="method-pill">${escapeHtml(m)}</span>`).join("");
+      document.getElementById("fileDetail").innerHTML = `
+        <div class="file-detail-top">
+          <div class="file-path">${f.path}</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">${badges}<span class="badge badge-emerald">${f.lines}</span></div>
+        </div>
+        <p style="color: var(--text-muted); font-size: 14.5px;">${f.role}</p>
+        <div style="margin-top: 14px; font-size: 12px; font-weight: 700; color: var(--text-subtle); text-transform: uppercase; letter-spacing: 0.05em;">Öne Çıkan Üyeler / Metotlar</div>
+        <div class="method-list">${methods}</div>
+        <div class="code-wrap">
+          <div class="code-head">
+            <span>Kritik Kod Özeti — ${f.name}</span>
+            <button class="copy-btn" onclick="copyCode(this)">Kopyala</button>
+          </div>
+          <pre><code>${escapeHtml(f.snippet)}</code></pre>
+        </div>
+      `;
+    }
+
+    // ============== TABS ==============
+    function openTab(e, tabId) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      e.currentTarget.classList.add("active");
+      document.getElementById(tabId).classList.add("active");
+    }
+
+    // ============== HAVERSINE SIMULATOR ==============
+    function calcHaversine() {
+      const lat1 = parseFloat(document.getElementById("lat1").value);
+      const lon1 = parseFloat(document.getElementById("lon1").value);
+      const lat2 = parseFloat(document.getElementById("lat2").value);
+      const lon2 = parseFloat(document.getElementById("lon2").value);
+      const out = document.getElementById("havOutput");
+      if ([lat1, lon1, lat2, lon2].some(isNaN)) {
+        out.textContent = "Geçerli koordinat girin";
+        return;
+      }
+      const R = 6371000;
+      const toRad = d => d * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      const meters = R * c;
+      out.textContent = `${(meters / 1000).toFixed(2)} km  (${Math.round(meters).toLocaleString("tr-TR")} metre)`;
+    }
+
+    function presetIstanbul() {
+      document.getElementById("lat1").value = "40.9909";
+      document.getElementById("lon1").value = "29.0292";
+      document.getElementById("lat2").value = "41.0422";
+      document.getElementById("lon2").value = "29.0067";
+      calcHaversine();
+    }
+
+    // ============== ORDER STATUS SIMULATOR ==============
+    const statusDescriptions = {
+      pending: "<strong>Pending (Sipariş Bekliyor):</strong> Müşteri siparişi onayladığında oluşur. <code>CourierId = null</code>, <code>DeliveryDate = null</code>. Tüm kuryelerin <code>dgvOrders</code> listesinde mesafeye göre sıralı görünür.",
+      assigned: "<strong>Assigned (Atandı):</strong> Kurye <code>btnAcceptOrder_Click</code> ile siparişi kabul ettiğinde geçilir. <code>order.CourierId = _user.Id</code> set edilir ve sipariş <code>dgvAssignedOrder</code> listesine taşınır.",
+      delivered: "<strong>Delivered (Teslim Edildi):</strong> Kurye <code>orderDelivered_Click</code> butonuna bastığında geçilir. <code>order.DeliveryDate = DateTime.Now</code> kaydedilir. Teslim edilmiş sipariş artık iptal edilemez.",
+      cancelled: "<strong>Cancelled (İptal Edildi):</strong> Müşteri veya kurye tarafından tetiklenir. Müşteri iptalinde ürün stokları geri eklenir; kurye iptalinde <code>CourierId = null</code> yapılır."
+    };
+
+    function selectStatus(el, key) {
+      document.querySelectorAll(".flow-step").forEach(s => s.classList.remove("active"));
+      el.classList.add("active");
+      document.getElementById("statusDetail").innerHTML = `<div>${statusDescriptions[key]}</div>`;
+    }
+
+    // ============== COPY CODE ==============
+    function copyCode(btn) {
+      const code = btn.closest(".code-wrap").querySelector("pre").innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        const old = btn.textContent;
+        btn.textContent = "Kopyalandı ✓";
+        setTimeout(() => btn.textContent = old, 1400);
+      });
+    }
+
+    // ============== THEME & SIDEBAR ==============
+    function toggleTheme() {
+      const root = document.documentElement;
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      document.getElementById("themeBtn").textContent = next === "dark" ? "☀️" : "🌙";
+    }
+
+    function toggleSidebar() {
+      document.getElementById("sidebar").classList.toggle("open");
+    }
+
+    // ============== SEARCH FILTER ==============
+    function filterSections(q) {
+      const query = q.trim().toLowerCase();
+      document.querySelectorAll("main section").forEach(sec => {
+        const text = (sec.getAttribute("data-search") + " " + sec.innerText).toLowerCase();
+        sec.classList.toggle("hidden-by-search", query !== "" && !text.includes(query));
+      });
+    }
+
+    // ============== ACTIVE TOC ON SCROLL ==============
+    const navLinks = document.querySelectorAll("#toc a");
+    const sections = document.querySelectorAll("main section");
+    window.addEventListener("scroll", () => {
+      let current = sections[0].id;
+      sections.forEach(sec => {
+        if (window.scrollY >= sec.offsetTop - 120) current = sec.id;
+      });
+      navLinks.forEach(a => {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + current);
+      });
+    });
+
+    navLinks.forEach(a => a.addEventListener("click", () => {
+      document.getElementById("sidebar").classList.remove("open");
+    }));
+
+    // Init
+    renderFileTree();
+    calcHaversine();
+  </script>
+</body>
+</html>
