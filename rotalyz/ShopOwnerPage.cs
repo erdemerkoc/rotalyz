@@ -165,8 +165,7 @@ namespace rotalyz
         }
 
         // COMBOBOX'TA DÜKKAN SEÇİLİNCE
-        private async void cmbShopSelect_SelectedIndexChanged(
-            object sender, EventArgs e)
+        private async void cmbShopSelect_SelectedIndexChanged(object sender, EventArgs e)
         {
             if (_loadingShops)
                 return;

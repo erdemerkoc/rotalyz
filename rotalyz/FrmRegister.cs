@@ -156,7 +156,7 @@ namespace rotalyz
                     break;
 
                 case UserRole.Courier:
-                    //  targetForm = new CourierPage();
+                      targetForm = new CourierPage(_context, user);
                     break;
 
                 case UserRole.ShopOwner:

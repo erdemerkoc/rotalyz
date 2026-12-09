@@ -28,6 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(ShopOwnerPage));
             txtBoxShopName = new TextBox();
             btnShopCreate = new Button();
             label2 = new Label();
@@ -250,13 +251,16 @@
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1239, 495);
+            BackColor = Color.White;
+            ClientSize = new Size(1239, 471);
             Controls.Add(groupBox4);
             Controls.Add(groupBox3);
             Controls.Add(groupBox2);
             Controls.Add(groupBox1);
+            Icon = (Icon)resources.GetObject("$this.Icon");
             Name = "ShopOwnerPage";
-            Text = "Dükkan Sahibi";
+            StartPosition = FormStartPosition.CenterScreen;
+            Text = "Rotalyz | Dükkan Sahibi Ekranı";
             groupBox1.ResumeLayout(false);
             groupBox1.PerformLayout();
             groupBox2.ResumeLayout(false);
