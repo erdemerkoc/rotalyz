@@ -23,28 +23,8 @@ public class GoogleRoutesService
 
         var istek = new
         {
-            origin = new
-            {
-                location = new
-                {
-                    latLng = new
-                    {
-                        latitude = baslangicEnlem,
-                        longitude = baslangicBoylam
-                    }
-                }
-            },
-            destination = new
-            {
-                location = new
-                {
-                    latLng = new
-                    {
-                        latitude = varisEnlem,
-                        longitude = varisBoylam
-                    }
-                }
-            },
+            origin = CreateWaypoint(baslangicEnlem, baslangicBoylam),
+            destination = CreateWaypoint(varisEnlem, varisBoylam),
             travelMode = "DRIVE",
             languageCode = "tr-TR",
             units = "METRIC"
@@ -84,5 +64,20 @@ public class GoogleRoutesService
 
 
         return (metre / 1000.0, sure);
+    }
+
+    private static object CreateWaypoint(double latitude, double longitude)
+    {
+        return new
+        {
+            location = new
+            {
+                latLng = new
+                {
+                    latitude,
+                    longitude
+                }
+            }
+        };
     }
 }
