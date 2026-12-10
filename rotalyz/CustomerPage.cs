@@ -1,11 +1,10 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using rotalyz.Helpers;
 using rotalyz.Model.Entity;
 using rotalyz.Model.Enum;
 using Rotalyz.Data;
 using Rotalyz.Entities;
-using System.Globalization;
 using System.Linq;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 
 namespace rotalyz
 {
@@ -69,26 +68,18 @@ namespace rotalyz
 
         private async void CutomerPage_Load(object sender, EventArgs e)
         {
-            await LoadCustomerPageAsync();
             await LoadShopSelectAsync();
-            await LoadProductsAsync(0);
-
+            await LoadCustomerPageAsync();
         }
+
         private async Task LoadCustomerPageAsync()
         {
-            double? userLatitude = _user.Latitude;
-            double? userLongitude = _user.Longitude;
+            await LoadProductsAsync(GetSelectedShopId());
+            await LoadCustomerOrdersAsync();
+        }
 
-
-            List<Product> products = await _context.Products.Include(p => p.Shop).ToListAsync();
-            //Sort products based on distance to the user
-            products.Sort((product1, product2) =>
-            {
-                double distance1 = CalculateDistance(userLatitude, userLongitude, product1.Shop.Latitude, product1.Shop.Longitude);
-                double distance2 = CalculateDistance(userLatitude, userLongitude, product2.Shop.Latitude, product2.Shop.Longitude);
-                return distance1.CompareTo(distance2);
-            });
-            dgvShop.DataSource = products;
+        private async Task LoadCustomerOrdersAsync()
+        {
             var orders = await _context.Orders
                 .AsNoTracking()
                 .Where(o => o.CustomerId == _user.Id)
@@ -105,31 +96,6 @@ namespace rotalyz
                 .ToListAsync();
 
             dgvOrder.DataSource = orders;
-        }
-
-        private double CalculateDistance(double? userLatitude, double? userLongitude, double latitude, double longitude)
-        {
-            if (userLatitude == null || userLongitude == null)
-                throw new ArgumentException("Kullanıcı koordinatları boş olamaz.");
-
-            const double EarthRadius = 6371000; // Metre
-
-            double lat1 = userLatitude.Value * Math.PI / 180;
-            double lon1 = userLongitude.Value * Math.PI / 180;
-
-            double lat2 = latitude * Math.PI / 180;
-            double lon2 = longitude * Math.PI / 180;
-
-            double deltaLat = lat2 - lat1;
-            double deltaLon = lon2 - lon1;
-
-            double a = Math.Pow(Math.Sin(deltaLat / 2), 2) +
-                       Math.Cos(lat1) * Math.Cos(lat2) *
-                       Math.Pow(Math.Sin(deltaLon / 2), 2);
-
-            double c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
-
-            return EarthRadius * c;
         }
 
 
@@ -204,8 +170,7 @@ namespace rotalyz
         }
         private async void btnCompleteTheOrder_Click(object sender, EventArgs e)
         {
-
-            await LoadProductsAsync(0);
+            await LoadProductsAsync(GetSelectedShopId());
             if (_cart.Count == 0)
             {
                 MessageBox.Show("Sepetiniz boş.");
@@ -340,38 +305,47 @@ namespace rotalyz
                 MessageBox.Show("Bu ürün stokta bulunmuyor.");
         }
 
+        private bool _isLoadingShops;
+
+        private long GetSelectedShopId()
+        {
+            return cmbShopSelect.SelectedValue is long selectedShopId ? selectedShopId : 0;
+        }
+
         private async Task LoadShopSelectAsync()
         {
-            var shops = await _context.Shops
-                .Select(s => new
-                {
-                    s.Id,
-                    s.Name
-                })
-                .ToListAsync();
+            _isLoadingShops = true;
 
-            var shopList = shops
-                .Select(s => new
-                {
-                    s.Id,
-                    s.Name
-                })
-                .ToList();
-
-            shopList.Insert(0, new
+            try
             {
-                Id = 0L,
-                Name = "Tümü"
-            });
+                var shopList = await _context.Shops
+                    .Select(s => new
+                    {
+                        s.Id,
+                        s.Name
+                    })
+                    .ToListAsync();
 
-            cmbShopSelect.DataSource = shopList;
-            cmbShopSelect.DisplayMember = "Name";
-            cmbShopSelect.ValueMember = "Id";
-            cmbShopSelect.SelectedIndex = 0;
+                shopList.Insert(0, new
+                {
+                    Id = 0L,
+                    Name = "Tümü"
+                });
+
+                cmbShopSelect.DisplayMember = "Name";
+                cmbShopSelect.ValueMember = "Id";
+                cmbShopSelect.DataSource = shopList;
+                cmbShopSelect.SelectedIndex = 0;
+            }
+            finally
+            {
+                _isLoadingShops = false;
+            }
         }
+
         private async void cmbShopSelect_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (cmbShopSelect.SelectedValue == null)
+            if (_isLoadingShops)
                 return;
 
             if (cmbShopSelect.SelectedValue is not long selectedShopId)
@@ -379,7 +353,8 @@ namespace rotalyz
 
             await LoadProductsAsync(selectedShopId);
         }
-        private async Task LoadProductsAsync(long shopId)
+
+        private async Task LoadProductsAsync(long shopId = 0)
         {
             var query = _context.Products
                 .Include(p => p.Shop)
@@ -392,91 +367,58 @@ namespace rotalyz
 
             var products = await query.ToListAsync();
 
+            if (_user.Latitude != null && _user.Longitude != null)
+            {
+                products.Sort((product1, product2) =>
+                {
+                    double distance1 = CoordinateHelper.CalculateDistance(
+                        _user.Latitude,
+                        _user.Longitude,
+                        product1.Shop.Latitude,
+                        product1.Shop.Longitude);
+                    double distance2 = CoordinateHelper.CalculateDistance(
+                        _user.Latitude,
+                        _user.Longitude,
+                        product2.Shop.Latitude,
+                        product2.Shop.Longitude);
+                    return distance1.CompareTo(distance2);
+                });
+            }
+
             dgvShop.DataSource = products;
         }
+
         private long? selectedOrderId;
         private bool _isLoadingOrders = false;
-        
 
         private void dgvOrder_CellClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex < 0) return;
-
-            selectedOrderId = Convert.ToInt64(
-                dgvOrder.Rows[e.RowIndex].Cells["Id"].Value);
+            if (OrderHelper.TryGetOrderIdFromGrid(dgvOrder, e.RowIndex, out long orderId))
+            {
+                selectedOrderId = orderId;
+            }
         }
+
         private async void btnCancelledOrder_Click(object sender, EventArgs e)
         {
             if (_isLoadingOrders)
                 return;
 
             btnCancelledOrder.Enabled = false;
-            
 
             try
             {
-                if (selectedOrderId == null)
-                {
-                    MessageBox.Show("Lütfen bir sipariş seçin.");
+                bool cancelled = await OrderHelper.TryCancelOrderAsync(
+                    _context,
+                    selectedOrderId,
+                    o => o.CustomerId == _user.Id,
+                    restoreStock: true);
+
+                if (!cancelled)
                     return;
-                }
-
-                var order = await _context.Orders
-                    .FirstOrDefaultAsync(o =>
-                        o.Id == selectedOrderId &&
-                        o.CustomerId == _user.Id);
-
-                if (order == null)
-                {
-                    MessageBox.Show("Sipariş bulunamadı veya size ait değil.");
-                    return;
-                }
-
-                if (order.Status == OrderStatus.Delivered)
-                {
-                    MessageBox.Show("Teslim edilmiş sipariş iptal edilemez.");
-                    return;
-                }
-                //iptal edildiğinde stoku geri getir.
-                var orderItems = await _context.OrderItems
-                    .Where(oi => oi.OrderId == order.Id)
-                    .ToListAsync();
-
-                foreach (var item in orderItems)
-                {
-                    var product = await _context.Products
-                        .FirstOrDefaultAsync(p => p.Id == item.ProductId);
-
-                    if (product != null)
-                    {
-                        product.Stock += item.Quantity;
-                    }
-                }
-                if (order.Status == OrderStatus.Cancelled)
-                {
-                    MessageBox.Show("Bu sipariş zaten iptal edilmiş.");
-                    return;
-                }
-
-                var result = MessageBox.Show(
-                    "Bu siparişi iptal etmek istediğinize emin misiniz?",
-                    "Sipariş İptali",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question);
-
-                if (result != DialogResult.Yes)
-                    return;
-
-                order.Status = OrderStatus.Cancelled;
-
-                await _context.SaveChangesAsync();
-
-                MessageBox.Show("Sipariş başarıyla iptal edildi.");
 
                 selectedOrderId = null;
 
-                
-                await LoadProductsAsync(0);
                 await LoadCustomerPageAsync();
             }
             catch (Exception ex)
@@ -486,10 +428,7 @@ namespace rotalyz
             finally
             {
                 btnCancelledOrder.Enabled = true;
-
             }
-
-
         }
     }
 }
