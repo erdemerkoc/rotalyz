@@ -1,10 +1,10 @@
 ﻿
 using Microsoft.EntityFrameworkCore;
+using rotalyz.Helpers;
 using Rotalyz.Data;
 using Rotalyz.Entities;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -54,11 +54,7 @@ namespace rotalyz
             }
             catch (Exception ex)
             {
-                MessageBox.Show(
-                    $"Dükkanlar yüklenemedi:\n{ex.Message}",
-                    "Hata",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                ShowErrorMessage($"Dükkanlar yüklenemedi:\n{ex.Message}");
             }
             finally
             {
@@ -72,96 +68,42 @@ namespace rotalyz
         // DÜKKAN OLUŞTUR
         private async void btnShopCreate_Click(object sender, EventArgs e)
         {
-            btnShopCreate.Enabled = false;
+            string shopName = txtBoxShopName.Text.Trim();
+            string coordinateText = txtBoxCoordinate.Text.Trim();
 
-            try
+            if (string.IsNullOrWhiteSpace(shopName))
             {
-                string shopName = txtBoxShopName.Text.Trim();
-                string coordinateText = txtBoxCoordinate.Text.Trim();
-
-                if (string.IsNullOrWhiteSpace(shopName))
-                {
-                    MessageBox.Show("Lütfen dükkan adını girin.");
-                    return;
-                }
-
-                string[] coordinates = coordinateText.Split(',');
-
-                if (coordinates.Length != 2 ||
-                    !double.TryParse(
-                        coordinates[0].Trim(),
-                        NumberStyles.Float,
-                        CultureInfo.InvariantCulture,
-                        out double latitude) ||
-                    !double.TryParse(
-                        coordinates[1].Trim(),
-                        NumberStyles.Float,
-                        CultureInfo.InvariantCulture,
-                        out double longitude))
-                {
-                    MessageBox.Show(
-                        "Koordinat formatı hatalı!\n\n" +
-                        "Doğru format: Enlem,Boylam\n" +
-                        "Örnek: 40.8380,31.1620",
-                        "Koordinat Hatası",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
-                    return;
-                }
-
-                if (latitude < -90 || latitude > 90 ||
-                    longitude < -180 || longitude > 180)
-                {
-                    MessageBox.Show(
-                        "Enlem -90 ile 90, boylam -180 ile 180 arasında olmalıdır.",
-                        "Koordinat Hatası",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
-                    return;
-                }
-
-                var shop = new Shop
-                {
-                    Name = shopName,
-                    OwnerId = _userId,
-                    Latitude = latitude,
-                    Longitude = longitude
-                };
-
-                await _context.Shops.AddAsync(shop);
-                await _context.SaveChangesAsync();
-
-                MessageBox.Show(
-                    "Dükkan başarıyla oluşturuldu.",
-                    "Başarılı",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
-
-                txtBoxShopName.Clear();
-                txtBoxCoordinate.Clear();
-
-                await LoadShopsAsync();
+                MessageBox.Show("Lütfen dükkan adını girin.");
+                return;
             }
-            catch (DbUpdateException ex)
-            {
-                MessageBox.Show(
-                    $"Dükkan kaydedilemedi.\n{ex.GetBaseException().Message}",
-                    "Veritabanı Hatası",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(
-                    $"Dükkan oluşturulamadı:\n{ex.Message}",
-                    "Hata",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
-            }
-            finally
-            {
-                btnShopCreate.Enabled = true;
-            }
+
+            if (!CoordinateHelper.TryParseOrShowWarning(coordinateText, out double latitude, out double longitude))
+                return;
+
+            await ExecuteSaveOperationAsync(
+                btnShopCreate,
+                async () =>
+                {
+                    var shop = new Shop
+                    {
+                        Name = shopName,
+                        OwnerId = _userId,
+                        Latitude = latitude,
+                        Longitude = longitude
+                    };
+
+                    await _context.Shops.AddAsync(shop);
+                    await _context.SaveChangesAsync();
+
+                    ShowSuccessMessage("Dükkan başarıyla oluşturuldu.");
+
+                    txtBoxShopName.Clear();
+                    txtBoxCoordinate.Clear();
+
+                    await LoadShopsAsync();
+                },
+                "Dükkan kaydedilemedi.",
+                "Dükkan oluşturulamadı");
         }
 
         // COMBOBOX'TA DÜKKAN SEÇİLİNCE
@@ -196,11 +138,7 @@ namespace rotalyz
             }
             catch (Exception ex)
             {
-                MessageBox.Show(
-                    $"Ürünler yüklenemedi:\n{ex.Message}",
-                    "Hata",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                ShowErrorMessage($"Ürünler yüklenemedi:\n{ex.Message}");
             }
         }
 
@@ -239,53 +177,77 @@ namespace rotalyz
                 return;
             }
 
-            btnProductadd.Enabled = false;
+            await ExecuteSaveOperationAsync(
+                btnProductadd,
+                async () =>
+                {
+                    var product = new Product
+                    {
+                        Name = productName,
+                        Price = productPrice,
+                        Stock = productStock,
+                        ShopId = _selectedShop.Id
+                    };
+
+                    await _context.Products.AddAsync(product);
+                    await _context.SaveChangesAsync();
+
+                    ShowSuccessMessage("Ürün başarıyla eklendi.");
+
+                    txtBoxProductName.Clear();
+                    txtBoxProductPrice.Clear();
+                    txtBoxProductStock.Clear();
+
+                    await LoadProductsAsync();
+                },
+                "Ürün kaydedilemedi:",
+                "Ürün eklenemedi");
+        }
+
+        private async Task ExecuteSaveOperationAsync(
+            Button actionButton,
+            Func<Task> operationAsync,
+            string dbErrorMessage,
+            string generalErrorMessage)
+        {
+            actionButton.Enabled = false;
 
             try
             {
-                var product = new Product
-                {
-                    Name = productName,
-                    Price = productPrice,
-                    Stock = productStock,
-                    ShopId = _selectedShop.Id
-                };
-
-                await _context.Products.AddAsync(product);
-                await _context.SaveChangesAsync();
-
-                MessageBox.Show(
-                    "Ürün başarıyla eklendi.",
-                    "Başarılı",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
-
-                txtBoxProductName.Clear();
-                txtBoxProductPrice.Clear();
-                txtBoxProductStock.Clear();
-
-                await LoadProductsAsync();
+                await operationAsync();
             }
             catch (DbUpdateException ex)
             {
-                MessageBox.Show(
-                    $"Ürün kaydedilemedi:\n{ex.GetBaseException().Message}",
-                    "Veritabanı Hatası",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                ShowErrorMessage(
+                    $"{dbErrorMessage}\n{ex.GetBaseException().Message}",
+                    "Veritabanı Hatası");
             }
             catch (Exception ex)
             {
-                MessageBox.Show(
-                    $"Ürün eklenemedi:\n{ex.Message}",
-                    "Hata",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                ShowErrorMessage($"{generalErrorMessage}:\n{ex.Message}");
             }
             finally
             {
-                btnProductadd.Enabled = true;
+                actionButton.Enabled = true;
             }
+        }
+
+        private static void ShowSuccessMessage(string message)
+        {
+            MessageBox.Show(
+                message,
+                "Başarılı",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }
+
+        private static void ShowErrorMessage(string message, string title = "Hata")
+        {
+            MessageBox.Show(
+                message,
+                title,
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
         }
 
         private void txtBoxAdress_TextChanged(object sender, EventArgs e)
@@ -343,7 +305,7 @@ namespace rotalyz
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Ürün silinemedi:\n{ex.Message}");
+                ShowErrorMessage($"Ürün silinemedi:\n{ex.Message}");
             }
         }
     }
