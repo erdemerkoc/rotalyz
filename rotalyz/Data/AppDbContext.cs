@@ -82,9 +82,22 @@ namespace Rotalyz.Data
                 .HasForeignKey(oi => oi.ProductId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            
+            // MySQL bağlantısında indeks ve ondalık hassasiyet uyumluluğu
+            // (Yerel SQL Server model snapshot'ını bozmamak için yalnızca SQL Server dışı sağlayıcılarda uygulanır)
+            if (!Database.IsSqlServer())
+            {
+                modelBuilder.Entity<User>()
+                    .Property(u => u.Email)
+                    .HasMaxLength(255);
 
+                modelBuilder.Entity<Order>()
+                    .Property(o => o.TotalPrice)
+                    .HasPrecision(18, 2);
 
+                modelBuilder.Entity<OrderItem>()
+                    .Property(oi => oi.UnitPrice)
+                    .HasPrecision(18, 2);
+            }
         }
 
         public override int SaveChanges()
