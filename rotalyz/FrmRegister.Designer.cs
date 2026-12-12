@@ -92,6 +92,7 @@
             pswrdBox.Location = new Point(102, 238);
             pswrdBox.Multiline = true;
             pswrdBox.Name = "pswrdBox";
+            pswrdBox.PasswordChar = '*';
             pswrdBox.PlaceholderText = "Şifre Giriniz";
             pswrdBox.Size = new Size(216, 38);
             pswrdBox.TabIndex = 5;
@@ -206,6 +207,7 @@
             loginPswrdBox.Location = new Point(587, 150);
             loginPswrdBox.Multiline = true;
             loginPswrdBox.Name = "loginPswrdBox";
+            loginPswrdBox.PasswordChar = '*';
             loginPswrdBox.PlaceholderText = "Şifre Giriniz";
             loginPswrdBox.Size = new Size(216, 38);
             loginPswrdBox.TabIndex = 16;

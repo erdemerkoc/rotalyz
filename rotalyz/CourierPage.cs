@@ -107,10 +107,24 @@ namespace rotalyz
                 .ToListAsync();
         }
 
+        private static void ConfigureOrderGridHeaders(DataGridView grid)
+        {
+            DataGridViewHelper.SetColumnHeaders(
+                grid,
+                (nameof(OrderGridRow.Id), "Sipariş No"),
+                (nameof(OrderGridRow.CustomerId), "Müşteri No"),
+                (nameof(OrderGridRow.ShopName), "Restoran"),
+                (nameof(OrderGridRow.TotalPrice), "Toplam Tutar"),
+                (nameof(OrderGridRow.DeliveryLatitude), "Teslimat Enlemi"),
+                (nameof(OrderGridRow.DeliveryLongitude), "Teslimat Boylamı"),
+                (nameof(OrderGridRow.CreatedDate), "Oluşturulma Tarihi"));
+        }
+
         private async Task LoadCourierAssignedOrdersAsync()
         {
             dgvAssignedOrder.DataSource = await GetOrdersForGridAsync(
                 o => o.Status == OrderStatus.Assigned && o.CourierId == _user.Id);
+            ConfigureOrderGridHeaders(dgvAssignedOrder);
         }
 
         private async Task LoadCourierPageAsync()
@@ -140,6 +154,7 @@ namespace rotalyz
                     .ToList();
 
                 dgvOrders.DataSource = orders;
+                ConfigureOrderGridHeaders(dgvOrders);
             }
             finally
             {
@@ -302,7 +317,7 @@ namespace rotalyz
                 }
 
                 order.Status = OrderStatus.Delivered;
-                order.DeliveryDate = DateTimeOffset.Now;
+                order.DeliveryDate = DateTimeOffset.UtcNow;
 
                 await _context.SaveChangesAsync();
 
@@ -340,6 +355,15 @@ namespace rotalyz
                 .ToListAsync();
 
             dgvDeliveredOrder.DataSource = deliveredOrders;
+            DataGridViewHelper.SetColumnHeaders(
+                dgvDeliveredOrder,
+                (nameof(Order.Id), "Sipariş No"),
+                (nameof(Order.CustomerId), "Müşteri No"),
+                ("ShopName", "Restoran"),
+                (nameof(Order.TotalPrice), "Toplam Tutar"),
+                (nameof(Order.DeliveryDate), "Teslim Tarihi"),
+                (nameof(Order.DeliveryLatitude), "Teslimat Enlemi"),
+                (nameof(Order.DeliveryLongitude), "Teslimat Boylamı"));
         }
     }
 }

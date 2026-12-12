@@ -135,6 +135,16 @@ namespace rotalyz
                     .ToListAsync();
 
                 dgvProductList.DataSource = products;
+                DataGridViewHelper.SetColumnHeaders(
+                    dgvProductList,
+                    (nameof(Product.Id), "Ürün No"),
+                    (nameof(Product.Name), "Ürün Adı"),
+                    (nameof(Product.Price), "Fiyat"),
+                    (nameof(Product.Stock), "Stok"),
+                    (nameof(Product.ShopId), "Dükkan No"),
+                    (nameof(Product.Shop), "Dükkan"),
+                    (nameof(Product.CreatedDate), "Oluşturulma Tarihi"),
+                    (nameof(Product.UpdatedDate), "Güncellenme Tarihi"));
             }
             catch (Exception ex)
             {
@@ -250,10 +260,7 @@ namespace rotalyz
                 MessageBoxIcon.Error);
         }
 
-        private void txtBoxAdress_TextChanged(object sender, EventArgs e)
-        {
-            // Adres alanı için gerekirse buraya kod ekleyebilirsin.
-        }
+        
 
         private async void btnProductUpdate_Click(object sender, EventArgs e)
         {
