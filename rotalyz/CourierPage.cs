@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using rotalyz.Helpers;
 using rotalyz.Model.Entity;
 using rotalyz.Model.Enum;
 using Rotalyz.Data;
@@ -9,7 +10,7 @@ using System.ComponentModel;
 using System.Data;
 using System.Diagnostics;
 using System.Drawing;
-using System.Globalization;
+using System.Linq.Expressions;
 using System.Text;
 using System.Windows.Forms;
 
@@ -24,6 +25,17 @@ namespace rotalyz
         private bool _isLoadingOrders = false;
         private bool _isAcceptingOrder = false;
 
+        private sealed class OrderGridRow
+        {
+            public long Id { get; init; }
+            public long CustomerId { get; init; }
+            public string ShopName { get; init; } = string.Empty;
+            public decimal TotalPrice { get; init; }
+            public double DeliveryLatitude { get; init; }
+            public double DeliveryLongitude { get; init; }
+            public DateTimeOffset CreatedDate { get; init; }
+        }
+
         public CourierPage(AppDbContext context, User user)
         {
             InitializeComponent();
@@ -31,17 +43,10 @@ namespace rotalyz
             _context = context;
             _user = user;
 
-            //this.Load += CourierCoordinate!;
             btnSaveCoordinate.Click += btnSaveCoordinate_Click!;
-            btnAcceptOrder.Click += btnAcceptOrder_Click!;
             dgvOrders.CellClick += dgvOrders_CellClick!;
             dgvOrders.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dgvOrders.MultiSelect = false;
-            
-            dgvAssignedOrder.CellClick += dgvAssignedOrder_CellClick!;
-
-
-
         }
 
         private async void CourierPage_Load(object sender, EventArgs e)
@@ -67,15 +72,9 @@ namespace rotalyz
                     MessageBox.Show("Kurye konumu bulunamadı.");
                     return;
                 }
-
-                string courier =
-                    $"{_user.Latitude.Value.ToString(CultureInfo.InvariantCulture)},{_user.Longitude.Value.ToString(CultureInfo.InvariantCulture)}";
-
-                string restaurant =
-                    $"{order.Shop.Latitude.ToString(CultureInfo.InvariantCulture)},{order.Shop.Longitude.ToString(CultureInfo.InvariantCulture)}";
-
-                string customer =
-                    $"{order.DeliveryLatitude.ToString(CultureInfo.InvariantCulture)},{order.DeliveryLongitude.ToString(CultureInfo.InvariantCulture)}";
+                string courier = CoordinateHelper.FormatCoordinate(_user.Latitude.Value, _user.Longitude.Value);
+                string restaurant = CoordinateHelper.FormatCoordinate(order.Shop.Latitude, order.Shop.Longitude);
+                string customer = CoordinateHelper.FormatCoordinate(order.DeliveryLatitude, order.DeliveryLongitude);
 
                 string url = $"https://www.google.com/maps/dir/{courier}/{restaurant}/{customer}";
 
@@ -90,25 +89,42 @@ namespace rotalyz
                 MessageBox.Show("Rota oluşturulamadı: " + ex.Message);
             }
         }
-        private async Task LoadCourierAssignedOrdersAsync()
+        private Task<List<OrderGridRow>> GetOrdersForGridAsync(Expression<Func<Order, bool>> filter)
         {
-            var assignedOrders = await _context.Orders
+            return _context.Orders
                 .AsNoTracking()
-                .Where(o => o.Status == OrderStatus.Assigned
-                            && o.CourierId == _user.Id)
-
-                .Select(o => new
+                .Where(filter)
+                .Select(o => new OrderGridRow
                 {
-                    o.Id,
-                    o.CustomerId,
+                    Id = o.Id,
+                    CustomerId = o.CustomerId,
                     ShopName = o.Shop.Name,
-                    o.TotalPrice,
-                    o.DeliveryLatitude,
-                    o.DeliveryLongitude,
-                    o.CreatedDate
+                    TotalPrice = o.TotalPrice,
+                    DeliveryLatitude = o.DeliveryLatitude,
+                    DeliveryLongitude = o.DeliveryLongitude,
+                    CreatedDate = o.CreatedDate
                 })
                 .ToListAsync();
-            dgvAssignedOrder.DataSource = assignedOrders;
+        }
+
+        private static void ConfigureOrderGridHeaders(DataGridView grid)
+        {
+            DataGridViewHelper.SetColumnHeaders(
+                grid,
+                (nameof(OrderGridRow.Id), "Sipariş No"),
+                (nameof(OrderGridRow.CustomerId), "Müşteri No"),
+                (nameof(OrderGridRow.ShopName), "Restoran"),
+                (nameof(OrderGridRow.TotalPrice), "Toplam Tutar"),
+                (nameof(OrderGridRow.DeliveryLatitude), "Teslimat Enlemi"),
+                (nameof(OrderGridRow.DeliveryLongitude), "Teslimat Boylamı"),
+                (nameof(OrderGridRow.CreatedDate), "Oluşturulma Tarihi"));
+        }
+
+        private async Task LoadCourierAssignedOrdersAsync()
+        {
+            dgvAssignedOrder.DataSource = await GetOrdersForGridAsync(
+                o => o.Status == OrderStatus.Assigned && o.CourierId == _user.Id);
+            ConfigureOrderGridHeaders(dgvAssignedOrder);
         }
 
         private async Task LoadCourierPageAsync()
@@ -126,24 +142,11 @@ namespace rotalyz
                 double? userLatitude = _user.Latitude;
                 double? userLongitude = _user.Longitude;
 
-                var orders = await _context.Orders
-                    .AsNoTracking()
-                    .Where(o => o.Status == OrderStatus.Pending
-                                && o.CourierId == null)
-                    .Select(o => new
-                    {
-                        o.Id,
-                        o.CustomerId,
-                        ShopName = o.Shop.Name,
-                        o.TotalPrice,
-                        o.DeliveryLatitude,
-                        o.DeliveryLongitude,
-                        o.CreatedDate
-                    })
-                    .ToListAsync();
+                var orders = await GetOrdersForGridAsync(
+                    o => o.Status == OrderStatus.Pending && o.CourierId == null);
 
                 orders = orders
-                    .OrderBy(o => CalculateDistance(
+                    .OrderBy(o => CoordinateHelper.CalculateDistance(
                         userLatitude,
                         userLongitude,
                         o.DeliveryLatitude,
@@ -151,71 +154,47 @@ namespace rotalyz
                     .ToList();
 
                 dgvOrders.DataSource = orders;
+                ConfigureOrderGridHeaders(dgvOrders);
             }
             finally
             {
                 _isLoadingOrders = false;
-
             }
-        }
-        private double CalculateDistance(double? userLatitude, double? userLongitude, double latitude, double longitude)
-        {
-            if (userLatitude == null || userLongitude == null)
-                throw new ArgumentException("Kullanıcı koordinatları boş olamaz.");
-
-            const double EarthRadius = 6371000; // Metre
-
-            double lat1 = userLatitude.Value * Math.PI / 180;
-            double lon1 = userLongitude.Value * Math.PI / 180;
-
-            double lat2 = latitude * Math.PI / 180;
-            double lon2 = longitude * Math.PI / 180;
-
-            double deltaLat = lat2 - lat1;
-            double deltaLon = lon2 - lon1;
-
-            double a = Math.Pow(Math.Sin(deltaLat / 2), 2) +
-                       Math.Cos(lat1) * Math.Cos(lat2) *
-                       Math.Pow(Math.Sin(deltaLon / 2), 2);
-
-            double c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
-
-            return EarthRadius * c;
         }
 
         private async void dgvOrders_CellClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex < 0 || _isLoadingOrders || _isAcceptingOrder)
-                return;
-
-            selectedOrderId = Convert.ToInt64(
-                dgvOrders.Rows[e.RowIndex].Cells["Id"].Value);
-
-            _isAcceptingOrder = true;
-
-            try
-            {
-                await OpenGoogleMapsRouteAsync(selectedOrderId.Value);
-            }
-            finally
-            {
-                _isAcceptingOrder = false;
-            }
+            await HandleOrderGridCellClickAsync(dgvOrders, e.RowIndex);
         }
 
         private async void dgvAssignedOrder_CellClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex < 0 || _isLoadingOrders || _isAcceptingOrder)
+            await HandleOrderGridCellClickAsync(dgvAssignedOrder, e.RowIndex);
+        }
+
+        private async Task HandleOrderGridCellClickAsync(DataGridView grid, int rowIndex)
+        {
+            if (_isLoadingOrders || _isAcceptingOrder)
                 return;
 
-            selectedOrderId = Convert.ToInt64(
-                dgvAssignedOrder.Rows[e.RowIndex].Cells["Id"].Value);
+            if (!OrderHelper.TryGetOrderIdFromGrid(grid, rowIndex, out long orderId))
+                return;
 
+            selectedOrderId = orderId;
             _isAcceptingOrder = true;
 
             try
             {
-                await OpenGoogleMapsRouteAsync(selectedOrderId.Value);
+                DialogResult sonuc = MessageBox.Show(
+                    "Google Maps üzerinden rotaya yönlendirilmek ister misiniz?",
+                    "Rota Yönlendirme",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+
+                if (sonuc == DialogResult.Yes)
+                {
+                    await OpenGoogleMapsRouteAsync(orderId);
+                }
             }
             finally
             {
@@ -225,26 +204,8 @@ namespace rotalyz
 
         private async void btnSaveCoordinate_Click(object sender, EventArgs e)
         {
-            string coordinateText = txtCoordinate.Text.Trim();
-
-            string[] coordinates = coordinateText.Split(',');
-
-            if (coordinates.Length != 2 ||
-                !double.TryParse(coordinates[0].Trim(), NumberStyles.Float,
-                    CultureInfo.InvariantCulture, out double latitude) ||
-                !double.TryParse(coordinates[1].Trim(), NumberStyles.Float,
-                    CultureInfo.InvariantCulture, out double longitude))
-            {
-                MessageBox.Show("Koordinat formatı hatalı!");
+            if (!CoordinateHelper.TryParseOrShowWarning(txtCoordinate.Text, out double latitude, out double longitude))
                 return;
-            }
-
-            if (latitude < -90 || latitude > 90 ||
-                longitude < -180 || longitude > 180)
-            {
-                MessageBox.Show("Geçersiz koordinat!");
-                return;
-            }
 
             try
             {
@@ -275,14 +236,13 @@ namespace rotalyz
             }
         }
 
-        private async void btnAcceptOrder_Click(object sender, EventArgs e)
+        private async Task ExecuteOrderActionAsync(Button actionButton, Func<long, Task<bool>> orderActionAsync)
         {
-            
             if (_isLoadingOrders || _isAcceptingOrder)
                 return;
 
             _isAcceptingOrder = true;
-            btnAcceptOrder.Enabled = false;
+            actionButton.Enabled = false;
 
             try
             {
@@ -292,13 +252,37 @@ namespace rotalyz
                     return;
                 }
 
+                bool succeeded = await orderActionAsync(selectedOrderId.Value);
+                if (!succeeded)
+                    return;
+
+                selectedOrderId = null;
+                _isAcceptingOrder = false;
+
+                await LoadCourierPageAsync();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Hata: " + ex.Message);
+            }
+            finally
+            {
+                _isAcceptingOrder = false;
+                actionButton.Enabled = true;
+            }
+        }
+
+        private async void btnAcceptOrder_Click(object sender, EventArgs e)
+        {
+            await ExecuteOrderActionAsync(btnAcceptOrder, async orderId =>
+            {
                 var order = await _context.Orders
-                    .FirstOrDefaultAsync(o => o.Id == selectedOrderId);
+                    .FirstOrDefaultAsync(o => o.Id == orderId);
 
                 if (order == null || order.CourierId != null)
                 {
                     MessageBox.Show("Sipariş artık müsait değil.");
-                    return;
+                    return false;
                 }
 
                 order.CourierId = _user.Id;
@@ -307,149 +291,50 @@ namespace rotalyz
                 await _context.SaveChangesAsync();
 
                 MessageBox.Show("Sipariş başarıyla kabul edildi.");
-
-                selectedOrderId = null;
-                _isAcceptingOrder = false;
-
-                await LoadCourierPageAsync();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Hata: " + ex.Message);
-            }
-            finally
-            {
-                _isAcceptingOrder = false;
-                btnAcceptOrder.Enabled = true;
-            }
+                return true;
+            });
         }
 
         private async void orderDelivered_Click(object sender, EventArgs e)
         {
-            await LoadCourierPageAsync();
-
-            if (_isLoadingOrders || _isAcceptingOrder)
-                return;
-
-            _isAcceptingOrder = true;
-            btnAcceptOrder.Enabled = false;
-
-            try
+            await ExecuteOrderActionAsync(orderDelivered, async orderId =>
             {
-                if (selectedOrderId == null)
-                {
-                    MessageBox.Show("Lütfen bir sipariş seçin.");
-                    return;
-                }
-
                 var order = await _context.Orders
                     .FirstOrDefaultAsync(o =>
-                        o.Id == selectedOrderId &&
+                        o.Id == orderId &&
                         o.CourierId == _user.Id);
 
                 if (order == null)
                 {
                     MessageBox.Show("Sipariş bulunamadı veya size ait değil.");
-                    return;
+                    return false;
                 }
 
                 if (order.Status == OrderStatus.Delivered)
                 {
                     MessageBox.Show("Bu sipariş zaten teslim edilmiş.");
-                    return;
+                    return false;
                 }
 
                 order.Status = OrderStatus.Delivered;
-                order.DeliveryDate = DateTime.Now;
+                order.DeliveryDate = DateTimeOffset.UtcNow;
 
                 await _context.SaveChangesAsync();
 
                 MessageBox.Show("Sipariş başarıyla teslim edildi.");
-
-                selectedOrderId = null;
-                _isAcceptingOrder = false;
-
-                await LoadCourierPageAsync();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Hata: " + ex.Message);
-            }
-            finally
-            {
-                _isAcceptingOrder = false;
-                btnAcceptOrder.Enabled = true;
-            }
+                return true;
+            });
         }
 
         private async void btnOrderCancelled_Click(object sender, EventArgs e)
         {
-            if (_isLoadingOrders || _isAcceptingOrder)
-                return;
-
-            _isAcceptingOrder = true;
-            btnOrderCancelled.Enabled = false;
-
-            try
-            {
-                if (selectedOrderId == null)
-                {
-                    MessageBox.Show("Lütfen bir sipariş seçin.");
-                    return;
-                }
-
-                var order = await _context.Orders
-                    .FirstOrDefaultAsync(o =>
-                        o.Id == selectedOrderId &&
-                        o.CourierId == _user.Id);
-
-                if (order == null)
-                {
-                    MessageBox.Show("Sipariş bulunamadı veya size ait değil.");
-                    return;
-                }
-
-                if (order.Status == OrderStatus.Delivered)
-                {
-                    MessageBox.Show("Teslim edilmiş sipariş iptal edilemez.");
-                    return;
-                }
-
-                if (order.Status == OrderStatus.Cancelled)
-                {
-                    MessageBox.Show("Bu sipariş zaten iptal edilmiş.");
-                    return;
-                }
-
-                var result = MessageBox.Show(
-                    "Bu siparişi iptal etmek istediğinize emin misiniz?",
-                    "Sipariş İptali",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question);
-
-                if (result != DialogResult.Yes)
-                    return;
-
-                order.Status = OrderStatus.Cancelled;
-                order.CourierId = null;
-
-                await _context.SaveChangesAsync();
-
-                MessageBox.Show("Sipariş başarıyla iptal edildi.");
-
-                selectedOrderId = null;
-                _isAcceptingOrder = false;
-                await LoadCourierPageAsync();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Hata: " + ex.Message);
-            }
-            finally
-            {
-                _isAcceptingOrder = false;
-                btnOrderCancelled.Enabled = true;
-            }
+            await ExecuteOrderActionAsync(btnOrderCancelled, orderId =>
+                OrderHelper.TryCancelOrderAsync(
+                    _context,
+                    orderId,
+                    o => o.CourierId == _user.Id,
+                    restoreStock: false,
+                    clearCourier: true));
         }
         private async Task LoadDeliveredOrdersAsync()
         {
@@ -470,6 +355,15 @@ namespace rotalyz
                 .ToListAsync();
 
             dgvDeliveredOrder.DataSource = deliveredOrders;
+            DataGridViewHelper.SetColumnHeaders(
+                dgvDeliveredOrder,
+                (nameof(Order.Id), "Sipariş No"),
+                (nameof(Order.CustomerId), "Müşteri No"),
+                ("ShopName", "Restoran"),
+                (nameof(Order.TotalPrice), "Toplam Tutar"),
+                (nameof(Order.DeliveryDate), "Teslim Tarihi"),
+                (nameof(Order.DeliveryLatitude), "Teslimat Enlemi"),
+                (nameof(Order.DeliveryLongitude), "Teslimat Boylamı"));
         }
     }
 }

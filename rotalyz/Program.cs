@@ -1,6 +1,5 @@
-using Microsoft.Data.SqlClient;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using rotalyz.Data;
 using Rotalyz.Data;
 
 namespace rotalyz
@@ -16,26 +15,33 @@ namespace rotalyz
             // To customize application configuration such as set high DPI settings or default font,
             // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
-            var services = new ServiceCollection();
 
-            services.AddDbContext<AppDbContext>(options =>
-                options.UseSqlServer(Data.DbConnection.connectionString));
+            ServiceProvider? serviceProvider = null;
+            DatabaseConnectionMode selectedMode;
 
-
-            using var serviceProvider = services.BuildServiceProvider();
-
-            using (var scope = serviceProvider.CreateScope())
+            using (var connectionForm = new FrmConnectionSelect())
             {
-                var db = scope.ServiceProvider
-                    .GetRequiredService<AppDbContext>();
+                if (connectionForm.ShowDialog() != DialogResult.OK ||
+                    connectionForm.InitializedServiceProvider == null)
+                {
+                    return;
+                }
 
-                db.Database.Migrate();
+                serviceProvider = connectionForm.InitializedServiceProvider;
+                selectedMode = connectionForm.SelectedMode;
             }
 
+            using (serviceProvider)
+            {
+                var mainForm = new FrmRegister(serviceProvider.GetRequiredService<AppDbContext>())
+                {
+                    Text = selectedMode == DatabaseConnectionMode.Remote
+                        ? "Rotalyz | Giriş (Remote - MySQL)"
+                        : "Rotalyz | Giriş (Local - SQL Server)"
+                };
 
-
-            Application.Run( new  FrmRegister(serviceProvider.GetRequiredService<AppDbContext>()));
-
+                Application.Run(mainForm);
+            }
         }
     }
 }

@@ -1,11 +1,11 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using rotalyz.Helpers;
 using rotalyz.Model.Entity;
 using rotalyz.Model.Enum;
 using Rotalyz.Data;
 using Rotalyz.Entities;
-using System.Globalization;
+using System.ComponentModel;
 using System.Linq;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 
 namespace rotalyz
 {
@@ -15,10 +15,33 @@ namespace rotalyz
         private readonly User _user;
         private Product? selectedProduct;
         //sepetteki ürünleri ve adetlerini tutmak için oluşturulmuş bir CartItem sınıfıdır.
-        private class CartItem
+        private sealed class CartItem
         {
             public Product Product { get; set; } = null!;
             public int Quantity { get; set; }
+        }
+
+        private sealed class ShopProductGridRow
+        {
+            [Browsable(false)]
+            public Product Product { get; init; } = null!;
+
+            public long Id => Product.Id;
+            public string Name => Product.Name;
+            public string ShopName => Product.Shop?.Name ?? string.Empty;
+            public decimal Price => Product.Price;
+            public int Stock => Product.Stock;
+        }
+
+        private sealed class CustomerOrderGridRow
+        {
+            public long Id { get; init; }
+            public string ShopName { get; init; } = string.Empty;
+            public decimal TotalPrice { get; init; }
+            public OrderStatus Status { get; init; }
+            public string EstimatedDuration { get; init; } = string.Empty;
+            public DateTimeOffset CreatedDate { get; init; }
+            public DateTimeOffset? DeliveryDate { get; init; }
         }
 
         private readonly List<CartItem> _cart = new();
@@ -69,67 +92,91 @@ namespace rotalyz
 
         private async void CutomerPage_Load(object sender, EventArgs e)
         {
-            await LoadCustomerPageAsync();
             await LoadShopSelectAsync();
-            await LoadProductsAsync(0);
-
+            await LoadCustomerPageAsync();
         }
+
         private async Task LoadCustomerPageAsync()
         {
-            double? userLatitude = _user.Latitude;
-            double? userLongitude = _user.Longitude;
+            await LoadProductsAsync(GetSelectedShopId());
+            await LoadCustomerOrdersAsync();
+        }
 
-
-            List<Product> products = await _context.Products.Include(p => p.Shop).ToListAsync();
-            //Sort products based on distance to the user
-            products.Sort((product1, product2) =>
-            {
-                double distance1 = CalculateDistance(userLatitude, userLongitude, product1.Shop.Latitude, product1.Shop.Longitude);
-                double distance2 = CalculateDistance(userLatitude, userLongitude, product2.Shop.Latitude, product2.Shop.Longitude);
-                return distance1.CompareTo(distance2);
-            });
-            dgvShop.DataSource = products;
-            var orders = await _context.Orders
+        private async Task LoadCustomerOrdersAsync()
+        {
+            var rawOrders = await _context.Orders
                 .AsNoTracking()
                 .Where(o => o.CustomerId == _user.Id)
+                .OrderByDescending(o => o.CreatedDate)
                 .Select(o => new
                 {
                     o.Id,
                     ShopName = o.Shop.Name,
                     o.TotalPrice,
                     o.Status,
+                    CourierLatitude = o.Courier != null ? o.Courier.Latitude : (double?)null,
+                    CourierLongitude = o.Courier != null ? o.Courier.Longitude : (double?)null,
+                    ShopLatitude = o.Shop.Latitude,
+                    ShopLongitude = o.Shop.Longitude,
+                    o.DeliveryLatitude,
+                    o.DeliveryLongitude,
                     o.CreatedDate,
                     o.DeliveryDate
                 })
-                .OrderByDescending(o => o.CreatedDate)
                 .ToListAsync();
 
+            var orders = new List<CustomerOrderGridRow>(rawOrders.Count);
+
+            foreach (var o in rawOrders)
+            {
+                string estimatedDuration = await OrderHelper.GetOrderDurationDisplayAsync(
+                    o.Status,
+                    o.CourierLatitude,
+                    o.CourierLongitude,
+                    o.ShopLatitude,
+                    o.ShopLongitude,
+                    o.DeliveryLatitude,
+                    o.DeliveryLongitude);
+
+                orders.Add(new CustomerOrderGridRow
+                {
+                    Id = o.Id,
+                    ShopName = o.ShopName,
+                    TotalPrice = o.TotalPrice,
+                    Status = o.Status,
+                    EstimatedDuration = estimatedDuration,
+                    CreatedDate = o.CreatedDate,
+                    DeliveryDate = o.DeliveryDate
+                });
+            }
+
             dgvOrder.DataSource = orders;
+            DataGridViewHelper.SetColumnHeaders(
+                dgvOrder,
+                (nameof(CustomerOrderGridRow.Id), "Sipariş No"),
+                (nameof(CustomerOrderGridRow.ShopName), "Restoran"),
+                (nameof(CustomerOrderGridRow.TotalPrice), "Toplam Tutar"),
+                (nameof(CustomerOrderGridRow.Status), "Durum"),
+                (nameof(CustomerOrderGridRow.EstimatedDuration), "Sipariş Süresi"),
+                (nameof(CustomerOrderGridRow.CreatedDate), "Oluşturulma Tarihi"),
+                (nameof(CustomerOrderGridRow.DeliveryDate), "Teslim Tarihi"));
+
+            UpdateOrderDurationLabel(orders);
         }
 
-        private double CalculateDistance(double? userLatitude, double? userLongitude, double latitude, double longitude)
+        private void UpdateOrderDurationLabel(List<CustomerOrderGridRow> orders)
         {
-            if (userLatitude == null || userLongitude == null)
-                throw new ArgumentException("Kullanıcı koordinatları boş olamaz.");
+            CustomerOrderGridRow? targetOrder = selectedOrderId.HasValue
+                ? orders.FirstOrDefault(o => o.Id == selectedOrderId.Value) ?? orders.FirstOrDefault()
+                : orders.FirstOrDefault();
 
-            const double EarthRadius = 6371000; // Metre
+            if (targetOrder == null)
+            {
+                lblOrderDuration.Text = "Sipariş Süresi: -";
+                return;
+            }
 
-            double lat1 = userLatitude.Value * Math.PI / 180;
-            double lon1 = userLongitude.Value * Math.PI / 180;
-
-            double lat2 = latitude * Math.PI / 180;
-            double lon2 = longitude * Math.PI / 180;
-
-            double deltaLat = lat2 - lat1;
-            double deltaLon = lon2 - lon1;
-
-            double a = Math.Pow(Math.Sin(deltaLat / 2), 2) +
-                       Math.Cos(lat1) * Math.Cos(lat2) *
-                       Math.Pow(Math.Sin(deltaLon / 2), 2);
-
-            double c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
-
-            return EarthRadius * c;
+            lblOrderDuration.Text = $"Sipariş Süresi (#{targetOrder.Id}): {targetOrder.EstimatedDuration}";
         }
 
 
@@ -204,8 +251,7 @@ namespace rotalyz
         }
         private async void btnCompleteTheOrder_Click(object sender, EventArgs e)
         {
-
-            await LoadProductsAsync(0);
+            await LoadProductsAsync(GetSelectedShopId());
             if (_cart.Count == 0)
             {
                 MessageBox.Show("Sepetiniz boş.");
@@ -237,8 +283,8 @@ namespace rotalyz
                     {
                         CustomerId = _user.Id,
                         ShopId = shopGroup.Key,
-                        CreatedDate = DateTimeOffset.Now,
-                        UpdatedDate = DateTimeOffset.Now,
+                        CreatedDate = DateTimeOffset.UtcNow,
+                        UpdatedDate = DateTimeOffset.UtcNow,
                         Status = OrderStatus.Pending,
                         DeliveryLatitude = _user.Latitude.Value,
                         DeliveryLongitude = _user.Longitude.Value
@@ -294,11 +340,22 @@ namespace rotalyz
 
                 ListViewOrder();
 
-                // Güncel ürün ve stok listesini getir.
+                selectedOrderId = null;
+
+                // Güncel ürün, stok ve sipariş süresi bilgisini getir.
                 await LoadCustomerPageAsync();
 
+                string initialDuration = await OrderHelper.GetOrderDurationDisplayAsync(
+                    OrderStatus.Pending,
+                    courierLatitude: null,
+                    courierLongitude: null,
+                    shopLatitude: 0,
+                    shopLongitude: 0,
+                    deliveryLatitude: _user.Latitude.Value,
+                    deliveryLongitude: _user.Longitude.Value);
+
                 MessageBox.Show(
-                    $"{shopGroups.Count} adet sipariş başarıyla oluşturuldu.");
+                    $"{shopGroups.Count} adet sipariş başarıyla oluşturuldu.\nSipariş Süresi: {initialDuration}");
             }
             catch (Exception ex)
             {
@@ -322,7 +379,7 @@ namespace rotalyz
             if (e.RowIndex < 0)
                 return;
 
-            selectedProduct = dgvShop.Rows[e.RowIndex].DataBoundItem as Product;
+            selectedProduct = (dgvShop.Rows[e.RowIndex].DataBoundItem as ShopProductGridRow)?.Product;
 
             cmbPiece.Items.Clear();
 
@@ -340,38 +397,47 @@ namespace rotalyz
                 MessageBox.Show("Bu ürün stokta bulunmuyor.");
         }
 
+        private bool _isLoadingShops;
+
+        private long GetSelectedShopId()
+        {
+            return cmbShopSelect.SelectedValue is long selectedShopId ? selectedShopId : 0;
+        }
+
         private async Task LoadShopSelectAsync()
         {
-            var shops = await _context.Shops
-                .Select(s => new
-                {
-                    s.Id,
-                    s.Name
-                })
-                .ToListAsync();
+            _isLoadingShops = true;
 
-            var shopList = shops
-                .Select(s => new
-                {
-                    s.Id,
-                    s.Name
-                })
-                .ToList();
-
-            shopList.Insert(0, new
+            try
             {
-                Id = 0L,
-                Name = "Tümü"
-            });
+                var shopList = await _context.Shops
+                    .Select(s => new
+                    {
+                        s.Id,
+                        s.Name
+                    })
+                    .ToListAsync();
 
-            cmbShopSelect.DataSource = shopList;
-            cmbShopSelect.DisplayMember = "Name";
-            cmbShopSelect.ValueMember = "Id";
-            cmbShopSelect.SelectedIndex = 0;
+                shopList.Insert(0, new
+                {
+                    Id = 0L,
+                    Name = "Tümü"
+                });
+
+                cmbShopSelect.DisplayMember = "Name";
+                cmbShopSelect.ValueMember = "Id";
+                cmbShopSelect.DataSource = shopList;
+                cmbShopSelect.SelectedIndex = 0;
+            }
+            finally
+            {
+                _isLoadingShops = false;
+            }
         }
+
         private async void cmbShopSelect_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (cmbShopSelect.SelectedValue == null)
+            if (_isLoadingShops)
                 return;
 
             if (cmbShopSelect.SelectedValue is not long selectedShopId)
@@ -379,7 +445,8 @@ namespace rotalyz
 
             await LoadProductsAsync(selectedShopId);
         }
-        private async Task LoadProductsAsync(long shopId)
+
+        private async Task LoadProductsAsync(long shopId = 0)
         {
             var query = _context.Products
                 .Include(p => p.Shop)
@@ -392,91 +459,100 @@ namespace rotalyz
 
             var products = await query.ToListAsync();
 
-            dgvShop.DataSource = products;
+            if (_user.Latitude != null && _user.Longitude != null)
+            {
+                products.Sort((product1, product2) =>
+                {
+                    double distance1 = CoordinateHelper.CalculateDistance(
+                        _user.Latitude,
+                        _user.Longitude,
+                        product1.Shop.Latitude,
+                        product1.Shop.Longitude);
+                    double distance2 = CoordinateHelper.CalculateDistance(
+                        _user.Latitude,
+                        _user.Longitude,
+                        product2.Shop.Latitude,
+                        product2.Shop.Longitude);
+                    return distance1.CompareTo(distance2);
+                });
+            }
+
+            var productRows = products
+                .Select(p => new ShopProductGridRow
+                {
+                    Product = p
+                })
+                .ToList();
+
+            dgvShop.DataSource = productRows;
+            DataGridViewHelper.SetColumnHeaders(
+                dgvShop,
+                (nameof(ShopProductGridRow.Id), "Ürün No"),
+                (nameof(ShopProductGridRow.Name), "Ürün Adı"),
+                (nameof(ShopProductGridRow.ShopName), "Restoran"),
+                (nameof(ShopProductGridRow.Price), "Fiyat"),
+                (nameof(ShopProductGridRow.Stock), "Stok"));
         }
+
         private long? selectedOrderId;
         private bool _isLoadingOrders = false;
-        
 
         private void dgvOrder_CellClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex < 0) return;
+            if (!OrderHelper.TryGetOrderIdFromGrid(dgvOrder, e.RowIndex, out long orderId))
+                return;
 
-            selectedOrderId = Convert.ToInt64(
-                dgvOrder.Rows[e.RowIndex].Cells["Id"].Value);
+            selectedOrderId = orderId;
+
+            if (dgvOrder.Rows[e.RowIndex].DataBoundItem is CustomerOrderGridRow row)
+            {
+                lblOrderDuration.Text = $"Sipariş Süresi (#{row.Id}): {row.EstimatedDuration}";
+            }
         }
+
+        private async void btnRefreshOrders_Click(object sender, EventArgs e)
+        {
+            if (_isLoadingOrders)
+                return;
+
+            _isLoadingOrders = true;
+            btnRefreshOrders.Enabled = false;
+
+            try
+            {
+                await LoadCustomerPageAsync();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Hata: " + ex.Message);
+            }
+            finally
+            {
+                _isLoadingOrders = false;
+                btnRefreshOrders.Enabled = true;
+            }
+        }
+
         private async void btnCancelledOrder_Click(object sender, EventArgs e)
         {
             if (_isLoadingOrders)
                 return;
 
             btnCancelledOrder.Enabled = false;
-            
 
             try
             {
-                if (selectedOrderId == null)
-                {
-                    MessageBox.Show("Lütfen bir sipariş seçin.");
+                bool cancelled = await OrderHelper.TryCancelOrderAsync(
+                    _context,
+                    selectedOrderId,
+                    o => o.CustomerId == _user.Id,
+                    restoreStock: true);
+
+                if (!cancelled)
                     return;
-                }
-
-                var order = await _context.Orders
-                    .FirstOrDefaultAsync(o =>
-                        o.Id == selectedOrderId &&
-                        o.CustomerId == _user.Id);
-
-                if (order == null)
-                {
-                    MessageBox.Show("Sipariş bulunamadı veya size ait değil.");
-                    return;
-                }
-
-                if (order.Status == OrderStatus.Delivered)
-                {
-                    MessageBox.Show("Teslim edilmiş sipariş iptal edilemez.");
-                    return;
-                }
-                //iptal edildiğinde stoku geri getir.
-                var orderItems = await _context.OrderItems
-                    .Where(oi => oi.OrderId == order.Id)
-                    .ToListAsync();
-
-                foreach (var item in orderItems)
-                {
-                    var product = await _context.Products
-                        .FirstOrDefaultAsync(p => p.Id == item.ProductId);
-
-                    if (product != null)
-                    {
-                        product.Stock += item.Quantity;
-                    }
-                }
-                if (order.Status == OrderStatus.Cancelled)
-                {
-                    MessageBox.Show("Bu sipariş zaten iptal edilmiş.");
-                    return;
-                }
-
-                var result = MessageBox.Show(
-                    "Bu siparişi iptal etmek istediğinize emin misiniz?",
-                    "Sipariş İptali",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question);
-
-                if (result != DialogResult.Yes)
-                    return;
-
-                order.Status = OrderStatus.Cancelled;
-
-                await _context.SaveChangesAsync();
-
-                MessageBox.Show("Sipariş başarıyla iptal edildi.");
 
                 selectedOrderId = null;
 
-                
-                await LoadProductsAsync(0);
                 await LoadCustomerPageAsync();
             }
             catch (Exception ex)
@@ -486,10 +562,7 @@ namespace rotalyz
             finally
             {
                 btnCancelledOrder.Enabled = true;
-
             }
-
-
         }
     }
 }

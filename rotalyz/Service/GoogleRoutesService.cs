@@ -10,7 +10,10 @@ public class GoogleRoutesService
 {
     private readonly string apiKey = "YOUR_GOOGLE_ROUTES_API_KEY";
 
-    private static readonly HttpClient client = new HttpClient();
+    private static readonly HttpClient client = new HttpClient
+    {
+        Timeout = TimeSpan.FromSeconds(10)
+    };
 
     public async Task<(double MesafeKm, string Sure)> MesafeHesaplaAsync(
         double baslangicEnlem,
@@ -23,28 +26,8 @@ public class GoogleRoutesService
 
         var istek = new
         {
-            origin = new
-            {
-                location = new
-                {
-                    latLng = new
-                    {
-                        latitude = baslangicEnlem,
-                        longitude = baslangicBoylam
-                    }
-                }
-            },
-            destination = new
-            {
-                location = new
-                {
-                    latLng = new
-                    {
-                        latitude = varisEnlem,
-                        longitude = varisBoylam
-                    }
-                }
-            },
+            origin = CreateWaypoint(baslangicEnlem, baslangicBoylam),
+            destination = CreateWaypoint(varisEnlem, varisBoylam),
             travelMode = "DRIVE",
             languageCode = "tr-TR",
             units = "METRIC"
@@ -79,10 +62,28 @@ public class GoogleRoutesService
 
         JsonElement route = routes[0];
 
-        double metre = route.GetProperty("distanceMeters").GetDouble();
-        string sure = route.GetProperty("duration").GetString()!;
-
+        double metre = route.TryGetProperty("distanceMeters", out JsonElement distanceElement)
+            ? distanceElement.GetDouble()
+            : 0.0;
+        string sure = route.TryGetProperty("duration", out JsonElement durationElement)
+            ? durationElement.GetString() ?? "0s"
+            : "0s";
 
         return (metre / 1000.0, sure);
+    }
+
+    private static object CreateWaypoint(double latitude, double longitude)
+    {
+        return new
+        {
+            location = new
+            {
+                latLng = new
+                {
+                    latitude,
+                    longitude
+                }
+            }
+        };
     }
 }
