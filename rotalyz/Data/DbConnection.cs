@@ -15,6 +15,7 @@ namespace rotalyz.Data
     public static class DbConnection
     {
         public const string RemotePlaceholderMarker = "YOUR_MYSQL_HOST";
+        public const string GoogleRoutesPlaceholderMarker = "YOUR_GOOGLE_ROUTES_API_KEY";
 
         public const string DefaultLocalSqlServerConnectionString =
             @"Data Source=localhost;
@@ -50,6 +51,26 @@ namespace rotalyz.Data
         public static string GetRemoteConnectionString()
         {
             return LoadConnectionString(DatabaseConnectionMode.Remote);
+        }
+
+        public static string GetGoogleRoutesApiKey()
+        {
+            IConfigurationRoot configuration = BuildConfiguration();
+            string? configuredKey = configuration["GoogleRoutes:ApiKey"];
+
+            if (!string.IsNullOrWhiteSpace(configuredKey) &&
+                !configuredKey.Contains(GoogleRoutesPlaceholderMarker, StringComparison.OrdinalIgnoreCase))
+            {
+                return configuredKey.Trim();
+            }
+
+            string? envKey = Environment.GetEnvironmentVariable("GOOGLE_ROUTES_API_KEY");
+            if (!string.IsNullOrWhiteSpace(envKey))
+            {
+                return envKey.Trim();
+            }
+
+            return string.Empty;
         }
 
         public static bool IsRemotePlaceholderConfigured(out string currentRemoteConnectionString)

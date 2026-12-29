@@ -5,11 +5,10 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using rotalyz.Data;
 
 public class GoogleRoutesService
 {
-    private readonly string apiKey = "YOUR_GOOGLE_ROUTES_API_KEY";
-
     private static readonly HttpClient client = new HttpClient
     {
         Timeout = TimeSpan.FromSeconds(10)
@@ -21,6 +20,13 @@ public class GoogleRoutesService
         double varisEnlem,
         double varisBoylam)
     {
+        string apiKey = DbConnection.GetGoogleRoutesApiKey();
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            throw new InvalidOperationException(
+                "Google Routes API anahtarı yapılandırılmamış. Lütfen 'appsettings.Local.json' dosyasındaki 'GoogleRoutes:ApiKey' alanını doldurun.");
+        }
+
         string url =
             "https://routes.googleapis.com/directions/v2:computeRoutes";
 
